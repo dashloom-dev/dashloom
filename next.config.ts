@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { resolve } from 'node:path';
+import { BASE_SECURITY_HEADERS } from './lib/security-headers';
 
 const useSupabase = process.env.DASHLOOM_DATABASE === 'supabase';
 const useNodeRuntime = !process.argv.some((argument) => argument.toLowerCase().includes('vinext'));
@@ -11,7 +12,16 @@ const supabaseAliases: Record<string, string> = useSupabase ? {
 } : {};
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   output: 'standalone',
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: BASE_SECURITY_HEADERS.map(([key, value]) => ({ key, value })),
+      },
+    ];
+  },
   turbopack: { resolveAlias: { ...(useNodeRuntime ? { 'cloudflare:workers': './db/node-cloudflare-workers.ts' } : {}), ...supabaseAliases } },
   webpack(config) {
     if (useNodeRuntime) config.resolve.alias['cloudflare:workers'] = resolve(process.cwd(), 'db/node-cloudflare-workers.ts');

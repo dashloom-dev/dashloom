@@ -4,10 +4,12 @@ import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
+import { safeInternalRedirectPath } from '@/lib/safe-url';
 import type { DashloomLocale } from '@/lib/deployment-locale-value';
 import { Brand } from '@/components/brand';
 
 export function LoginForm({ next = '/dashboard', locale = 'en' }: { next?: string; locale?: DashloomLocale }) {
+  const safeNext = safeInternalRedirectPath(next, '/dashboard');
   const router = useRouter();
   const zh = locale === 'zh';
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
@@ -41,7 +43,7 @@ export function LoginForm({ next = '/dashboard', locale = 'en' }: { next?: strin
       return;
     }
 
-    router.push(next);
+    router.push(safeNext);
     router.refresh();
   }
 

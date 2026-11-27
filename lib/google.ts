@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
-import { connectorAccounts, connectorResources, metricPoints, oauthStates, productConnectorMappings, products, syncRuns } from '@/db/schema';
+import { connectorAccounts, connectorResources, metricPoints, oauthStates, productConnectorMappings, products, syncRuns, workspaceMembers } from '@/db/schema';
 import { decryptSecret, encryptSecret } from './crypto';
 import { SYNC_HISTORY_DAYS, syncHistoryStart } from './history-window';
 import { gscSearchAnalyticsPoints, type GscSearchAnalyticsRow } from './google-search-console-metrics';
@@ -16,6 +16,8 @@ const GOOGLE_SCOPES = [
 type GoogleTokens = { access_token: string; refresh_token?: string; expires_in?: number; scope?: string; token_type?: string };
 type GoogleCredentials = { refreshToken: string; scopes: string };
 export type GoogleResource = { type: 'ga4' | 'gsc'; resourceId: string; displayName: string; domains: string[]; permissionLevel: string | null };
+
+export const GOOGLE_OAUTH_NONCE_COOKIE = 'dashloom_google_oauth_nonce';
 
 function config() {
   if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) throw new Error('Google OAuth is not configured for this deployment.');
@@ -35,10 +37,11 @@ function randomToken(length = 32) { return base64Url(crypto.getRandomValues(new 
 export async function createGoogleAuthorization(workspaceId: string, userId: string) {
   const { clientId, redirectUri } = config();
   const state = randomToken(32);
+  const nonce = randomToken(32);
   const verifier = randomToken(48);
   const id = crypto.randomUUID();
   await getDb().delete(oauthStates).where(and(eq(oauthStates.provider, 'google'), lte(oauthStates.expiresAt, new Date().toISOString())));
-  await getDb().insert(oauthStates).values({ id, workspaceId, userId, provider: 'google', stateHash: await sha256(state), encryptedVerifier: await encryptSecret(verifier, `oauth-state:${id}`), redirectUri, expiresAt: new Date(Date.now() + 10 * 60000).toISOString() });
+  await getDb().insert(oauthStates).values({ id, workspaceId, userId, provider: 'google', stateHash: await sha256(`${state}:${nonce}`), encryptedVerifier: await encryptSecret(verifier, `oauth-state:${id}`), redirectUri, expiresAt: new Date(Date.now() + 10 * 60000).toISOString() });
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   url.searchParams.set('client_id', clientId);
   url.searchParams.set('redirect_uri', redirectUri);
@@ -50,7 +53,7 @@ export async function createGoogleAuthorization(workspaceId: string, userId: str
   url.searchParams.set('state', state);
   url.searchParams.set('code_challenge', await sha256(verifier));
   url.searchParams.set('code_challenge_method', 'S256');
-  return url.toString();
+  return { authorizationUrl: url.toString(), nonce };
 }
 
 async function exchangeCode(code: string, verifier: string, redirectUri: string) {
@@ -165,11 +168,16 @@ function storedGoogleResources(rows: Array<typeof connectorResources.$inferSelec
   });
 }
 
-export async function completeGoogleAuthorization(state: string, code: string) {
-  const stateHash = await sha256(state);
-  const [row] = await getDb().select().from(oauthStates).where(and(eq(oauthStates.provider, 'google'), eq(oauthStates.stateHash, stateHash))).limit(1);
+export async function completeGoogleAuthorization(state: string, code: string, binding: { userId: string; nonce: string }) {
+  if (!binding.userId || !binding.nonce) throw new Error('Google authorization session binding is missing.');
+  const stateHash = await sha256(`${state}:${binding.nonce}`);
+  const db = getDb();
+  const [row] = await db.select().from(oauthStates).where(and(eq(oauthStates.provider, 'google'), eq(oauthStates.stateHash, stateHash), eq(oauthStates.userId, binding.userId))).limit(1);
   if (!row || Date.parse(row.expiresAt) <= Date.now()) throw new Error('Google authorization state is invalid or expired.');
-  await getDb().delete(oauthStates).where(eq(oauthStates.id, row.id));
+  const consumed = await db.delete(oauthStates).where(and(eq(oauthStates.id, row.id), eq(oauthStates.userId, binding.userId))).returning({ id: oauthStates.id });
+  if (!consumed.length) throw new Error('Google authorization state has already been consumed.');
+  const [membership] = await db.select({ role: workspaceMembers.role }).from(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, row.workspaceId), eq(workspaceMembers.userId, binding.userId))).limit(1);
+  if (!membership || !['owner', 'admin'].includes(membership.role)) throw new Error('Google authorization workspace permission was revoked.');
   const verifier = await decryptSecret(row.encryptedVerifier, `oauth-state:${row.id}`);
   const tokens = await exchangeCode(code, verifier, row.redirectUri);
   const identity = await fetchJson<{ sub: string; email?: string }>('https://www.googleapis.com/oauth2/v3/userinfo', tokens.access_token);

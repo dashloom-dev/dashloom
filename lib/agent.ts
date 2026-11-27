@@ -6,6 +6,7 @@ import { getDb } from '@/db';
 import { jsonText } from '@/db/dialect';
 import { agentConversations, agentGrowthMissions, agentProfiles, agentSkillManifests, aiProviderAccounts, aiUsageEvents, analysisRuns, competitorMetricPoints, competitors, metricPoints, productGoals, products } from '@/db/schema';
 import { decryptSecret } from './crypto';
+import { assertSafeRemoteUrl } from './safe-url';
 import { ensureReadableReasoningSummary, ensureAgentEvidenceDisclosure, validateAgentCitations } from './agent-validation';
 import { addRollupValue, finishRollup, type RollupAccumulator } from './metric-rollup';
 import { calculateProductHealth } from './product-health';
@@ -238,6 +239,8 @@ export async function invokeAgentProvider(workspaceId: string, provider: AgentPr
   const apiKey = provider.encryptedApiKey ? await decryptSecret(provider.encryptedApiKey, `ai-provider:${workspaceId}:${provider.id}`) : null;
   if (!apiKey) throw new Error('The selected AI provider credential is unavailable.');
   const baseURL = provider.baseUrl;
+  const allowedLocalDev = process.env.NODE_ENV !== 'production' && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/.test(baseURL);
+  if (!allowedLocalDev) await assertSafeRemoteUrl(baseURL, 'Provider base URL');
   const model = provider.model;
   const invocationStarted = Date.now();
   const investigationUsage = { inputTokens: 0, outputTokens: 0 };
