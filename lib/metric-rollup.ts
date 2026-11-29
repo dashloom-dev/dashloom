@@ -1,11 +1,57 @@
 export type MetricRollup = 'sum' | 'latest' | 'average';
 
-const latestMetrics = new Set(['queue_backlog_messages', 'queue_backlog_bytes', 'queue_oldest_message_age_seconds', 'queue_delivery_paused', 'mrr', 'arr', 'paid_users', 'paid_customers', 'customers', 'subscribers', 'repo_stars', 'repo_forks', 'repo_open_issues_and_pulls', 'repo_watchers', 'repo_size_kb', 'repo_days_since_push', 'repo_archived', 'vercel_last_completed_deployment_success', 'vercel_days_since_deployment', 'pages_last_completed_deployment_success', 'pages_days_since_deployment', 'supabase_project_healthy', 'r2_payload_bytes', 'r2_metadata_bytes', 'r2_objects', 'r2_pending_uploads']);
-const averageMetrics = new Set(['ctr', 'position', 'churn_rate', 'retention_rate', 'conversion_rate', 'error_rate', 'cpu_time_p50', 'cpu_time_p99', 'vercel_deployment_duration_ms', 'pages_deployment_duration_ms']);
+const latestMetrics = new Set([
+  'queue_backlog_messages',
+  'queue_backlog_bytes',
+  'queue_oldest_message_age_seconds',
+  'queue_delivery_paused',
+  'mrr',
+  'arr',
+  'paid_users',
+  'paid_customers',
+  'customers',
+  'subscribers',
+  'repo_stars',
+  'repo_forks',
+  'repo_open_issues_and_pulls',
+  'repo_watchers',
+  'repo_size_kb',
+  'repo_days_since_push',
+  'repo_archived',
+  'vercel_last_completed_deployment_success',
+  'vercel_days_since_deployment',
+  'pages_last_completed_deployment_success',
+  'pages_days_since_deployment',
+  'supabase_project_healthy',
+  'r2_payload_bytes',
+  'r2_metadata_bytes',
+  'r2_objects',
+  'r2_pending_uploads',
+]);
+const averageMetrics = new Set([
+  'ctr',
+  'position',
+  'churn_rate',
+  'retention_rate',
+  'conversion_rate',
+  'error_rate',
+  'cpu_time_p50',
+  'cpu_time_p99',
+  'vercel_deployment_duration_ms',
+  'pages_deployment_duration_ms',
+]);
 
 export function metricRollup(metric: string): MetricRollup {
   if (latestMetrics.has(metric)) return 'latest';
-  if (averageMetrics.has(metric) || metric.endsWith('_rate') || metric.endsWith('_percent') || metric.endsWith('_position') || metric.endsWith('_ctr')) return 'average';
+  if (
+    averageMetrics.has(metric) ||
+    metric.endsWith('_rate') ||
+    metric.endsWith('_percent') ||
+    metric.endsWith('_position') ||
+    metric.endsWith('_ctr')
+  ) {
+    return 'average';
+  }
   return 'sum';
 }
 
@@ -17,6 +63,19 @@ export function addRollupValue(accumulator: RollupAccumulator, date: string, val
   if (!accumulator.latestDate || date >= accumulator.latestDate) {
     accumulator.latestDate = date;
     accumulator.latestValue = value;
+  }
+}
+
+export function addRollupSummary(
+  accumulator: RollupAccumulator,
+  summary: { sum: number; count: number; latestDate: string; latestValue: number },
+) {
+  if (summary.count <= 0) return;
+  accumulator.sum += summary.sum;
+  accumulator.count += summary.count;
+  if (!accumulator.latestDate || summary.latestDate >= accumulator.latestDate) {
+    accumulator.latestDate = summary.latestDate;
+    accumulator.latestValue = summary.latestValue;
   }
 }
 

@@ -14,8 +14,15 @@ test('Supabase database configuration validates connection and pool settings', (
   assert.equal(config.poolSize, 4);
   assert.equal(config.ssl, 'require');
   assert.throws(() => readSupabaseDatabaseConfig({}), /SUPABASE_DATABASE_URL is required/);
-  assert.throws(() => readSupabaseDatabaseConfig({ SUPABASE_DATABASE_URL: 'https://example.com' }), /PostgreSQL host, user, and password/);
-  assert.throws(() => readSupabaseDatabaseConfig({ SUPABASE_DATABASE_URL: config.url, SUPABASE_DATABASE_POOL_SIZE: '50' }), /between 1 and 20/);
+  assert.throws(
+    () => readSupabaseDatabaseConfig({ SUPABASE_DATABASE_URL: 'https://example.com' }),
+    /PostgreSQL host, user, and password/,
+  );
+  assert.throws(
+    () =>
+      readSupabaseDatabaseConfig({ SUPABASE_DATABASE_URL: config.url, SUPABASE_DATABASE_POOL_SIZE: '50' }),
+    /between 1 and 20/,
+  );
 });
 
 test('Supabase schema preserves every D1 table and application column', async () => {
@@ -30,13 +37,24 @@ test('Supabase schema preserves every D1 table and application column', async ()
     assert.equal(getTableName(pgTable), getTableName(sqliteTable), `${exportName} table name differs`);
     const sqliteColumns = getTableColumns(sqliteTable);
     const pgColumns = getTableColumns(pgTable);
-    assert.deepEqual(Object.keys(pgColumns), Object.keys(sqliteColumns), `${exportName} application columns differ`);
-    assert.deepEqual(Object.values(pgColumns).map((column) => column.name), Object.values(sqliteColumns).map((column) => column.name), `${exportName} database columns differ`);
+    assert.deepEqual(
+      Object.keys(pgColumns),
+      Object.keys(sqliteColumns),
+      `${exportName} application columns differ`,
+    );
+    assert.deepEqual(
+      Object.values(pgColumns).map((column) => column.name),
+      Object.values(sqliteColumns).map((column) => column.name),
+      `${exportName} database columns differ`,
+    );
   }
 });
 
 test('Supabase migration creates the complete application schema', async () => {
-  const migration = await readFile(new URL('../drizzle-supabase/0000_complete_korvac.sql', import.meta.url), 'utf8');
+  const migration = await readFile(
+    new URL('../drizzle-supabase/0000_complete_korvac.sql', import.meta.url),
+    'utf8',
+  );
   assert.equal((migration.match(/CREATE TABLE/g) || []).length, 38);
   assert.match(migration, /CREATE TABLE "user"/);
   assert.match(migration, /CREATE TABLE "workspaces"/);

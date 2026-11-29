@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AGENT_IMAGE_MAX_COUNT, agentImageEvidence, AgentImageValidationError, validateAgentImageFiles } from '../lib/agent-images.ts';
+import {
+  AGENT_IMAGE_MAX_COUNT,
+  agentImageEvidence,
+  AgentImageValidationError,
+  validateAgentImageFiles,
+} from '../lib/agent-images.ts';
 
 function pngFile(name = 'screen.png', type = 'image/png') {
   return new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00])], name, { type });
@@ -18,8 +23,22 @@ test('validated image input produces bounded evidence without retaining raw cont
 });
 
 test('image validation rejects disguised and excessive attachments', async () => {
-  await assert.rejects(validateAgentImageFiles([pngFile('fake.jpg', 'image/jpeg')]), AgentImageValidationError);
-  await assert.rejects(validateAgentImageFiles([new File([new Uint8Array([1, 2, 3])], 'fake.png', { type: 'image/png' })]), AgentImageValidationError);
-  await assert.rejects(validateAgentImageFiles([pngFile('first.png'), pngFile('duplicate.png')]), AgentImageValidationError);
-  await assert.rejects(validateAgentImageFiles(Array.from({ length: AGENT_IMAGE_MAX_COUNT + 1 }, (_, index) => pngFile(`${index}.png`))), AgentImageValidationError);
+  await assert.rejects(
+    validateAgentImageFiles([pngFile('fake.jpg', 'image/jpeg')]),
+    AgentImageValidationError,
+  );
+  await assert.rejects(
+    validateAgentImageFiles([new File([new Uint8Array([1, 2, 3])], 'fake.png', { type: 'image/png' })]),
+    AgentImageValidationError,
+  );
+  await assert.rejects(
+    validateAgentImageFiles([pngFile('first.png'), pngFile('duplicate.png')]),
+    AgentImageValidationError,
+  );
+  await assert.rejects(
+    validateAgentImageFiles(
+      Array.from({ length: AGENT_IMAGE_MAX_COUNT + 1 }, (_, index) => pngFile(`${index}.png`)),
+    ),
+    AgentImageValidationError,
+  );
 });

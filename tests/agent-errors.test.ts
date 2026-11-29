@@ -11,9 +11,15 @@ test('agent failures expose stable actionable provider categories', () => {
   assert.equal(classifyAgentFailure({ statusCode: 429 }).code, 'PROVIDER_RATE_LIMITED');
   assert.equal(classifyAgentFailure({ statusCode: 503 }).code, 'PROVIDER_UNAVAILABLE');
   assert.equal(classifyAgentFailure(new Error('upstream request timed out')).code, 'PROVIDER_TIMEOUT');
-  assert.equal(classifyAgentFailure(new AgentOutputFormatError('bad output')).code, 'PROVIDER_OUTPUT_INVALID');
+  assert.equal(
+    classifyAgentFailure(new AgentOutputFormatError('bad output')).code,
+    'PROVIDER_OUTPUT_INVALID',
+  );
   assert.equal(classifyAgentFailure(new AgentImageValidationError('bad image')).code, 'IMAGE_INPUT_INVALID');
-  assert.equal(classifyAgentFailure(new AgentVisionUnsupportedError(400)).code, 'PROVIDER_VISION_UNSUPPORTED');
+  assert.equal(
+    classifyAgentFailure(new AgentVisionUnsupportedError(400)).code,
+    'PROVIDER_VISION_UNSUPPORTED',
+  );
 });
 
 test('unknown provider failures never expose raw provider details', () => {

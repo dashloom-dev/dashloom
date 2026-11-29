@@ -29,28 +29,77 @@ export function buildSeoOpportunities(series: SeoSeries[], periodDays = 7) {
     const position = metric('position');
     const signals: Array<{ kind: string; evidenceRefs: string[] }> = [];
     // Missing periods must not be interpreted as measured zeros.
-    const hasCurrent = (row: SeoSeries | undefined): row is SeoSeries => !!row && row.currentSamples === periodDays && row.current >= 0;
-    if (hasCurrent(impressions) && impressions.current >= 100 && hasCurrent(clicks) && clicks.current <= impressions.current && clicks.current / impressions.current < 0.02) {
-      signals.push({ kind: 'high_impressions_low_ctr', evidenceRefs: [impressions.evidenceId, clicks.evidenceId] });
+    const hasCurrent = (row: SeoSeries | undefined): row is SeoSeries =>
+      !!row && row.currentSamples === periodDays && row.current >= 0;
+    if (
+      hasCurrent(impressions) &&
+      impressions.current >= 100 &&
+      hasCurrent(clicks) &&
+      clicks.current <= impressions.current &&
+      clicks.current / impressions.current < 0.02
+    ) {
+      signals.push({
+        kind: 'high_impressions_low_ctr',
+        evidenceRefs: [impressions.evidenceId, clicks.evidenceId],
+      });
     }
-    if (hasCurrent(impressions) && impressions.current >= 100 && hasCurrent(position) && position.current >= 4 && position.current <= 20) {
-      signals.push({ kind: 'striking_distance', evidenceRefs: [impressions.evidenceId, position.evidenceId] });
+    if (
+      hasCurrent(impressions) &&
+      impressions.current >= 100 &&
+      hasCurrent(position) &&
+      position.current >= 4 &&
+      position.current <= 20
+    ) {
+      signals.push({
+        kind: 'striking_distance',
+        evidenceRefs: [impressions.evidenceId, position.evidenceId],
+      });
     }
-    if (hasCurrent(clicks) && clicks.previousSamples === periodDays && clicks.previous >= 10 && clicks.current <= clicks.previous * 0.8) {
+    if (
+      hasCurrent(clicks) &&
+      clicks.previousSamples === periodDays &&
+      clicks.previous >= 10 &&
+      clicks.current <= clicks.previous * 0.8
+    ) {
       signals.push({ kind: 'click_decline', evidenceRefs: [clicks.evidenceId] });
     }
-    return signals.length ? [{
-      productId: first.productId, source: first.source, dimension, signals,
-      observedCtr: hasCurrent(clicks) && hasCurrent(impressions) && impressions.current > 0 && clicks.current <= impressions.current ? clicks.current / impressions.current : null,
-      currentImpressions: hasCurrent(impressions) ? impressions.current : null,
-      evidenceRefs: [...new Set(signals.flatMap((signal) => signal.evidenceRefs))],
-    }] : [];
+    return signals.length
+      ? [
+          {
+            productId: first.productId,
+            source: first.source,
+            dimension,
+            signals,
+            observedCtr:
+              hasCurrent(clicks) &&
+              hasCurrent(impressions) &&
+              impressions.current > 0 &&
+              clicks.current <= impressions.current
+                ? clicks.current / impressions.current
+                : null,
+            currentImpressions: hasCurrent(impressions) ? impressions.current : null,
+            evidenceRefs: [...new Set(signals.flatMap((signal) => signal.evidenceRefs))],
+          },
+        ]
+      : [];
   });
-  candidates.sort((a, b) => b.signals.length - a.signals.length || (b.currentImpressions || 0) - (a.currentImpressions || 0) || a.dimension.label.localeCompare(b.dimension.label));
+  candidates.sort(
+    (a, b) =>
+      b.signals.length - a.signals.length ||
+      (b.currentImpressions || 0) - (a.currentImpressions || 0) ||
+      a.dimension.label.localeCompare(b.dimension.label),
+  );
   return {
     policyVersion: 1,
-    thresholds: { minimumImpressions: 100, lowCtr: 0.02, positionRange: [4, 20], minimumPreviousClicks: 10, clickDeclineFraction: 0.2 },
-    limitation: 'Heuristic candidates from supplied query/page series only, requiring a daily sample for the relevant period. Missing periods are not zero. Coverage can be incomplete; observed CTR uses supplied click/impression totals and is not a market benchmark. Daily average position is unweighted. No query-to-page mapping, causal attribution or traffic forecast is available.',
+    thresholds: {
+      minimumImpressions: 100,
+      lowCtr: 0.02,
+      positionRange: [4, 20],
+      minimumPreviousClicks: 10,
+      clickDeclineFraction: 0.2,
+    },
+    limitation:
+      'Heuristic candidates from supplied query/page series only, requiring a daily sample for the relevant period. Missing periods are not zero. Coverage can be incomplete; observed CTR uses supplied click/impression totals and is not a market benchmark. Daily average position is unweighted. No query-to-page mapping, causal attribution or traffic forecast is available.',
     candidateCount: candidates.length,
     truncated: candidates.length > 12,
     candidates: candidates.slice(0, 12),

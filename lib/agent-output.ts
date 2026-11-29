@@ -19,7 +19,9 @@ export function normalizeAgentSeverity(value: unknown): unknown {
 }
 
 function objectRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 export function normalizeAgentNumber(value: unknown): unknown {
@@ -33,7 +35,9 @@ export function normalizeAgentNumber(value: unknown): unknown {
 
 export function normalizeAgentConfidence(value: unknown): unknown {
   const normalized = normalizeAgentNumber(value);
-  return typeof normalized === 'number' && normalized > 1 && normalized <= 100 ? normalized / 100 : normalized;
+  return typeof normalized === 'number' && normalized > 1 && normalized <= 100
+    ? normalized / 100
+    : normalized;
 }
 
 export function normalizeAgentFindingInput(value: unknown): unknown {
@@ -57,7 +61,11 @@ export function normalizeAgentFindingInput(value: unknown): unknown {
 export function normalizeAgentResultInput(value: unknown): unknown {
   const result = objectRecord(value);
   if (!result) return value;
-  return { ...result, summary: result.summary ?? result.overview ?? '', findings: result.findings ?? result.insights ?? result.items };
+  return {
+    ...result,
+    summary: result.summary ?? result.overview ?? '',
+    findings: result.findings ?? result.insights ?? result.items,
+  };
 }
 
 function invalidOutputMessage(kind: 'empty' | 'invalid') {
@@ -80,7 +88,9 @@ export function parseAgentOutputJson(text: string): unknown {
   const trimmed = text.trim();
   if (!trimmed) throw new AgentOutputFormatError(invalidOutputMessage('empty'));
 
-  const fenced = trimmed.startsWith('"') ? undefined : trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim();
+  const fenced = trimmed.startsWith('"')
+    ? undefined
+    : trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim();
   const candidate = fenced || trimmed;
 
   try {

@@ -9,7 +9,8 @@ export function syncHistoryStart(now = new Date()) {
 }
 
 export function boundedHistoryRanges(maximumInclusiveDays: number, now = new Date()) {
-  if (!Number.isInteger(maximumInclusiveDays) || maximumInclusiveDays < 1) throw new Error('History range size must be a positive integer.');
+  if (!Number.isInteger(maximumInclusiveDays) || maximumInclusiveDays < 1)
+    throw new Error('History range size must be a positive integer.');
   const ranges: Array<{ start: string; end: string }> = [];
   for (let startOffset = -SYNC_HISTORY_DAYS; startOffset <= 0;) {
     const endOffset = Math.min(0, startOffset + maximumInclusiveDays - 1);

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildProductSlug, normalizeProductDomain, productDeletionConfirmed, summarizeProductDeletionImpact, type ProductDeletionCounts } from '../lib/product-lifecycle.ts';
+import {
+  buildProductSlug,
+  normalizeProductDomain,
+  productDeletionConfirmed,
+  summarizeProductDeletionImpact,
+  type ProductDeletionCounts,
+} from '../lib/product-lifecycle.ts';
 
 const emptyCounts: ProductDeletionCounts = {
   connectorMappings: 0,
@@ -27,11 +33,23 @@ test('product fields normalize consistently for create and edit', () => {
 });
 
 test('deletion impact separates cascaded operational data from detached history', () => {
-  const impact = summarizeProductDeletionImpact({ ...emptyCounts, connectorMappings: 2, metricPoints: 50, conversations: 3, reports: 4 });
+  const impact = summarizeProductDeletionImpact({
+    ...emptyCounts,
+    connectorMappings: 2,
+    metricPoints: 50,
+    conversations: 3,
+    reports: 4,
+  });
   assert.equal(impact.deletedTotal, 52);
   assert.equal(impact.detachedTotal, 7);
-  assert.deepEqual(impact.deleted.find((item) => item.key === 'metricPoints'), { key: 'metricPoints', label: 'metric points', count: 50 });
-  assert.deepEqual(impact.detached.find((item) => item.key === 'reports'), { key: 'reports', label: 'historical reports', count: 4 });
+  assert.deepEqual(
+    impact.deleted.find((item) => item.key === 'metricPoints'),
+    { key: 'metricPoints', label: 'metric points', count: 50 },
+  );
+  assert.deepEqual(
+    impact.detached.find((item) => item.key === 'reports'),
+    { key: 'reports', label: 'historical reports', count: 4 },
+  );
 });
 
 test('permanent deletion confirmation is deliberately exact', () => {

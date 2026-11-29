@@ -26,12 +26,20 @@ export function aggregateSupabaseUsage(points: SupabaseUsagePoint[]) {
     const timestamp = new Date(point.timestamp);
     if (Number.isNaN(timestamp.getTime())) continue;
     const metricDate = timestamp.toISOString().slice(0, 10);
-    const value = daily.get(metricDate) || { metricDate, authRequests: 0, realtimeRequests: 0, restRequests: 0, storageRequests: 0, apiRequests: 0 };
+    const value = daily.get(metricDate) || {
+      metricDate,
+      authRequests: 0,
+      realtimeRequests: 0,
+      restRequests: 0,
+      storageRequests: 0,
+      apiRequests: 0,
+    };
     value.authRequests += nonNegative(point.total_auth_requests);
     value.realtimeRequests += nonNegative(point.total_realtime_requests);
     value.restRequests += nonNegative(point.total_rest_requests);
     value.storageRequests += nonNegative(point.total_storage_requests);
-    value.apiRequests = value.authRequests + value.realtimeRequests + value.restRequests + value.storageRequests;
+    value.apiRequests =
+      value.authRequests + value.realtimeRequests + value.restRequests + value.storageRequests;
     daily.set(metricDate, value);
   }
   return [...daily.values()].sort((left, right) => left.metricDate.localeCompare(right.metricDate));

@@ -4,7 +4,9 @@ export type SupabaseDatabaseConfig = {
   ssl: 'require' | false;
 };
 
-export function readSupabaseDatabaseConfig(environment: Record<string, string | undefined> = process.env): SupabaseDatabaseConfig {
+export function readSupabaseDatabaseConfig(
+  environment: Record<string, string | undefined> = process.env,
+): SupabaseDatabaseConfig {
   const raw = (environment.SUPABASE_DATABASE_URL || environment.DATABASE_URL || '').trim();
   if (!raw) throw new Error('SUPABASE_DATABASE_URL is required when DASHLOOM_DATABASE=supabase.');
 
@@ -15,7 +17,12 @@ export function readSupabaseDatabaseConfig(environment: Record<string, string | 
     throw new Error('SUPABASE_DATABASE_URL must be a valid PostgreSQL connection URL.');
   }
 
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.username || !url.password) {
+  if (
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    !url.hostname ||
+    !url.username ||
+    !url.password
+  ) {
     throw new Error('SUPABASE_DATABASE_URL must include a PostgreSQL host, user, and password.');
   }
 

@@ -19,12 +19,19 @@ const targets: Record<string, { path: string; label: string; member?: boolean }>
   supabase: { path: 'supabase', label: 'Supabase' },
 };
 
-export function manualSyncTargets(mappings: Array<{ source: string; provider: string }>, role: string): ManualSyncTarget[] {
+export function manualSyncTargets(
+  mappings: Array<{ source: string; provider: string }>,
+  role: string,
+): ManualSyncTarget[] {
   const allowed = role === 'owner' || role === 'admin';
   if (!allowed && role !== 'member') return [];
   const unique = new Map<string, ManualSyncTarget>();
   for (const mapping of mappings) {
-    const source = ['ga4', 'gsc'].includes(mapping.source) ? 'google' : mapping.source === 'business' ? mapping.provider : mapping.source;
+    const source = ['ga4', 'gsc'].includes(mapping.source)
+      ? 'google'
+      : mapping.source === 'business'
+        ? mapping.provider
+        : mapping.source;
     const target = targets[source];
     if (!target || (!allowed && !target.member)) continue;
     unique.set(target.path, { endpoint: '/api/sync/' + target.path, label: target.label });

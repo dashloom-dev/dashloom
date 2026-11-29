@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentActionFingerprint, agentActionStatusAfterRecurrence, canTransitionAgentAction, normalizedActionIdentity } from '../lib/agent-action-policy.ts';
+import {
+  agentActionFingerprint,
+  agentActionStatusAfterRecurrence,
+  canTransitionAgentAction,
+  normalizedActionIdentity,
+} from '../lib/agent-action-policy.ts';
 
 test('Agent action lifecycle permits deliberate planning, completion, dismissal, and reopening', () => {
   assert.equal(canTransitionAgentAction('suggested', 'planned'), true);
@@ -22,5 +27,8 @@ test('Agent action identity is stable but remains product scoped', async () => {
   const equivalent = { productId: 'p1', title: 'fix checkout', action: 'inspect failed webhooks.' };
   assert.equal(normalizedActionIdentity(first), normalizedActionIdentity(equivalent));
   assert.equal(await agentActionFingerprint(first), await agentActionFingerprint(equivalent));
-  assert.notEqual(await agentActionFingerprint(first), await agentActionFingerprint({ ...equivalent, productId: 'p2' }));
+  assert.notEqual(
+    await agentActionFingerprint(first),
+    await agentActionFingerprint({ ...equivalent, productId: 'p2' }),
+  );
 });

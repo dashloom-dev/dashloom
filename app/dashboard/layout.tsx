@@ -27,14 +27,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const workspace = await getPrimaryWorkspace(user.id);
   const locale = getDeploymentLocale();
   const zh = locale === 'zh';
-  return <main className="product-app">
-    <DashboardLanguage locale={locale} />
-    <aside className="product-sidebar">
-      <Link className="brand" href="/dashboard"><Brand priority /></Link>
-      <div className="workspace-switcher"><small>{zh ? '社区工作空间' : 'COMMUNITY WORKSPACE'}</small><strong>{workspace?.name || (zh ? '工作空间设置' : 'Workspace setup')}</strong><span>{zh ? '自部署 · 自带模型' : 'self-hosted · BYOK'}</span></div>
-      <DashboardNavigation locale={locale} />
-      <DashboardAccountMenu user={{ name: user.name, email: user.email }} locale={locale} />
-    </aside>
-    <section className="product-content">{children}</section>
-  </main>;
+  return (
+    <main className="product-app">
+      <DashboardLanguage locale={locale} />
+      <aside className="product-sidebar">
+        <Link className="brand" href="/dashboard">
+          <Brand priority />
+        </Link>
+        <div className="workspace-switcher">
+          <small>{zh ? '社区工作空间' : 'COMMUNITY WORKSPACE'}</small>
+          <strong>{workspace?.name || (zh ? '工作空间设置' : 'Workspace setup')}</strong>
+          <span>{zh ? '自部署 · 自带模型' : 'self-hosted · BYOK'}</span>
+        </div>
+        <DashboardNavigation locale={locale} />
+        <DashboardAccountMenu user={{ name: user.name, email: user.email }} locale={locale} />
+      </aside>
+      <section className="product-content">{children}</section>
+    </main>
+  );
 }

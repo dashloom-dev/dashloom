@@ -1,6 +1,10 @@
 import type { AgentResult } from './agent.ts';
 import { agentDefinitions, type AgentPreset } from './agent-catalog.ts';
-import { dashboardConfigurationSchema, dashboardTemplates, type DashboardPreset } from './dashboard-templates.ts';
+import {
+  dashboardConfigurationSchema,
+  dashboardTemplates,
+  type DashboardPreset,
+} from './dashboard-templates.ts';
 
 const presetMap: Record<AgentPreset, DashboardPreset> = {
   portfolio_analyst: 'indie_hacker',
@@ -13,9 +17,13 @@ const presetMap: Record<AgentPreset, DashboardPreset> = {
 export function buildAgentDashboardDefinition(preset: AgentPreset, result: AgentResult, createdAt: string) {
   const dashboardPreset = presetMap[preset];
   const template = dashboardTemplates[dashboardPreset];
-  const findingMetrics = result.findings.flatMap((finding) => finding.metric && /^[a-z][a-z0-9_]{0,63}$/.test(finding.metric) ? [finding.metric] : []);
+  const findingMetrics = result.findings.flatMap((finding) =>
+    finding.metric && /^[a-z][a-z0-9_]{0,63}$/.test(finding.metric) ? [finding.metric] : [],
+  );
   const metrics = [...new Set([...findingMetrics, ...template.metrics])].slice(0, 8);
-  const scopedProducts = [...new Set(result.findings.flatMap((finding) => finding.productId ? [finding.productId] : []))];
+  const scopedProducts = [
+    ...new Set(result.findings.flatMap((finding) => (finding.productId ? [finding.productId] : []))),
+  ];
   const everyFindingIsProductScoped = result.findings.every((finding) => Boolean(finding.productId));
   const date = createdAt.slice(0, 10);
   return {

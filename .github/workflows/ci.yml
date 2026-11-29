@@ -20,9 +20,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run typecheck
+      - run: npm run typecheck:supabase
       - run: npm run lint
       - run: npm test
+      - run: npm run eval:agent
       - run: npm run validate:extensions
       - run: npm run validate:connector-worker
       - name: Verify independent extension review
@@ -51,6 +54,10 @@ jobs:
               if (!approval) core.setFailed(`${submissionPath} needs an APPROVED review on the current head commit from someone other than the publisher and pull-request author.`);
             }
       - run: npm run db:generate
-      - name: Verify generated migrations are committed
+      - name: Verify generated D1 migrations are committed
         run: git diff --exit-code -- drizzle
+      - run: npm run db:generate:supabase
+      - name: Verify generated Supabase migrations are committed
+        run: git diff --exit-code -- drizzle-supabase
       - run: npm run build
+      - run: npm run build:supabase

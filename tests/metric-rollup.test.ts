@@ -9,7 +9,11 @@ function roll(metric: string, values: Array<[string, number]>) {
 }
 
 test('metric semantics keep flows additive, stocks latest, and ratios averaged', () => {
-  const values: Array<[string, number]> = [['2026-08-24', 10], ['2026-08-26', 30], ['2026-08-25', 20]];
+  const values: Array<[string, number]> = [
+    ['2026-08-24', 10],
+    ['2026-08-26', 30],
+    ['2026-08-25', 20],
+  ];
   assert.equal(metricRollup('revenue'), 'sum');
   assert.equal(roll('revenue', values), 60);
   assert.equal(metricRollup('mrr'), 'latest');

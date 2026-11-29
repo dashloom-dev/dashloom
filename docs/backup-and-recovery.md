@@ -6,17 +6,17 @@ Dashloom stores its complete application state in the backend selected for the d
 
 ## Before a risky change
 
-1. Confirm the production database name and UUID with `npx wrangler d1 info site-creator-d1 --json`.
+1. Confirm the production database name and UUID with `npx wrangler d1 info dashloom-d1 --json`.
 2. Export an independent SQL copy:
 
 ```bash
-npx wrangler d1 export site-creator-d1 --remote --output backups/dashloom-YYYY-MM-DD.sql
+npx wrangler d1 export dashloom-d1 --remote --output backups/dashloom-YYYY-MM-DD.sql
 ```
 
 3. Record a Time Travel bookmark for the change timestamp:
 
 ```bash
-npx wrangler d1 time-travel info site-creator-d1 --timestamp 2026-08-26T10:00:00Z --json
+npx wrangler d1 time-travel info dashloom-d1 --timestamp 2026-08-26T10:00:00Z --json
 ```
 
 4. Store the export outside the application deployment with restricted access. It may contain encrypted credentials, user identifiers, and customer metrics.
@@ -26,14 +26,14 @@ npx wrangler d1 time-travel info site-creator-d1 --timestamp 2026-08-26T10:00:00
 Run drills against a separate test database whenever possible. A production Time Travel restore overwrites the active database in place.
 
 ```bash
-npx wrangler d1 time-travel restore site-creator-d1 --bookmark BOOKMARK
+npx wrangler d1 time-travel restore dashloom-d1 --bookmark BOOKMARK
 ```
 
 After a restore:
 
 1. Save the `previous_bookmark` returned by Cloudflare so the restore can be undone.
-2. Run `npm run db:status:local` only for local state; for production, run `npx wrangler d1 migrations list site-creator-d1 --remote`.
-3. Apply any migrations newer than the restore point with `npx wrangler d1 migrations apply site-creator-d1 --remote`.
+2. Run `npm run db:status:local` only for local state; for production, run `npx wrangler d1 migrations list dashloom-d1 --remote`.
+3. Apply any migrations newer than the restore point with `npx wrangler d1 migrations apply dashloom-d1 --remote`.
 4. Confirm no migration remains and query critical tables: `workspaces`, `workspace_members`, `products`, `metric_points`, `analysis_runs`, `agent_comparison_runs`, `agent_comparison_results`, `reports`, and `billing_subscriptions`.
 5. Test sign-in, one read-only dashboard, one connector sync, one Agent run, and one report delivery.
 6. Record recovery point, recovery duration, verifier, and any missing data.

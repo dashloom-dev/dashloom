@@ -2,10 +2,28 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { agentBeforeNewConversationEvent, agentNewConversationEvent, agentConversationSavedEvent } from './agent-conversation-pane';
+import {
+  agentBeforeNewConversationEvent,
+  agentNewConversationEvent,
+  agentConversationSavedEvent,
+} from './agent-conversation-pane';
 
-type Conversation = { id: string; title: string; agentPreset: string; lastMessageAt: string; scopeLabel?: string };
-export function ConversationList({ conversations, activeId, zh = false }: { conversations: Conversation[]; activeId?: string; zh?: boolean }) {
+type Conversation = {
+  id: string;
+  title: string;
+  agentPreset: string;
+  lastMessageAt: string;
+  scopeLabel?: string;
+};
+export function ConversationList({
+  conversations,
+  activeId,
+  zh = false,
+}: {
+  conversations: Conversation[];
+  activeId?: string;
+  zh?: boolean;
+}) {
   const [pending, setPending] = useState<string | null>(null);
   const [showingNew, setShowingNew] = useState(!activeId);
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -16,8 +34,13 @@ export function ConversationList({ conversations, activeId, zh = false }: { conv
     const saved = (event: Event) => {
       const conversation = (event as CustomEvent<Conversation>).detail;
       setSavedConversations((current) => {
-        const existing = current.find((item) => item.id === conversation.id) || conversations.find((item) => item.id === conversation.id);
-        return [{ ...conversation, title: existing?.title || conversation.title }, ...current.filter((item) => item.id !== conversation.id)];
+        const existing =
+          current.find((item) => item.id === conversation.id) ||
+          conversations.find((item) => item.id === conversation.id);
+        return [
+          { ...conversation, title: existing?.title || conversation.title },
+          ...current.filter((item) => item.id !== conversation.id),
+        ];
       });
       setCurrentId(conversation.id);
       setShowingNew(false);
@@ -40,7 +63,12 @@ export function ConversationList({ conversations, activeId, zh = false }: { conv
 
   function startNewConversation() {
     const proceed = () => showNewConversation('push');
-    if (!window.dispatchEvent(new CustomEvent(agentBeforeNewConversationEvent, { cancelable: true, detail: { proceed } }))) return;
+    if (
+      !window.dispatchEvent(
+        new CustomEvent(agentBeforeNewConversationEvent, { cancelable: true, detail: { proceed } }),
+      )
+    )
+      return;
     proceed();
   }
 
@@ -51,20 +79,83 @@ export function ConversationList({ conversations, activeId, zh = false }: { conv
       setPending(id);
       setHiddenIds((current) => new Set(current).add(id));
       try {
-        const response = await fetch('/api/agent/conversations', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, status: 'archived' }) });
+        const response = await fetch('/api/agent/conversations', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id, status: 'archived' }),
+        });
         if (!response.ok) throw new Error('Archive request failed');
         if (wasActive) showNewConversation('replace');
       } catch {
-        setHiddenIds((current) => { const next = new Set(current); next.delete(id); return next; });
-        setError(zh ? '归档失败，对话已恢复。请重试。' : 'Could not archive the conversation. It has been restored.');
+        setHiddenIds((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
+        setError(
+          zh ? '归档失败，对话已恢复。请重试。' : 'Could not archive the conversation. It has been restored.',
+        );
       } finally {
         setPending(null);
       }
     };
-    if (wasActive && !window.dispatchEvent(new CustomEvent(agentBeforeNewConversationEvent, { cancelable: true, detail: { proceed: () => void runArchive() } }))) return;
+    if (
+      wasActive &&
+      !window.dispatchEvent(
+        new CustomEvent(agentBeforeNewConversationEvent, {
+          cancelable: true,
+          detail: { proceed: () => void runArchive() },
+        }),
+      )
+    )
+      return;
     await runArchive();
   }
 
-  const visibleConversations = [...savedConversations, ...conversations.filter((item) => !savedConversations.some((saved) => saved.id === item.id))].filter((item) => !hiddenIds.has(item.id));
-  return <section className="conversation-list" aria-busy={Boolean(pending)}><header><h2>{zh ? '对话历史' : 'Conversations'}</h2><button type="button" onClick={startNewConversation}>＋ {zh ? '新建' : 'New'}</button></header>{error && <p className="conversation-list-error" role="alert">{error}</p>}{visibleConversations.map((item) => <article key={item.id} data-active={!showingNew && item.id === currentId}><Link href={`/dashboard/agent?conversation=${item.id}`} onClick={(event) => { if (!showingNew && item.id === currentId) { event.preventDefault(); return; } setShowingNew(false); setPending(item.id); }}><strong>{item.title}</strong><small>{`${item.scopeLabel ? `${item.scopeLabel} · ` : ''}${item.agentPreset.replaceAll('_', ' ')} · ${item.lastMessageAt.slice(0, 10)}`}</small></Link><button type="button" aria-label={`${zh ? '归档' : 'Archive'} ${item.title}`} disabled={Boolean(pending)} onClick={() => archive(item.id)}>×</button></article>)}{!visibleConversations.length && <p>{zh ? '还没有对话。' : 'No conversation yet.'}</p>}</section>;
+  const visibleConversations = [
+    ...savedConversations,
+    ...conversations.filter((item) => !savedConversations.some((saved) => saved.id === item.id)),
+  ].filter((item) => !hiddenIds.has(item.id));
+  return (
+    <section className="conversation-list" aria-busy={Boolean(pending)}>
+      <header>
+        <h2>{zh ? '对话历史' : 'Conversations'}</h2>
+        <button type="button" onClick={startNewConversation}>
+          ＋ {zh ? '新建' : 'New'}
+        </button>
+      </header>
+      {error && (
+        <p className="conversation-list-error" role="alert">
+          {error}
+        </p>
+      )}
+      {visibleConversations.map((item) => (
+        <article key={item.id} data-active={!showingNew && item.id === currentId}>
+          <Link
+            href={`/dashboard/agent?conversation=${item.id}`}
+            onClick={(event) => {
+              if (!showingNew && item.id === currentId) {
+                event.preventDefault();
+                return;
+              }
+              setShowingNew(false);
+              setPending(item.id);
+            }}
+          >
+            <strong>{item.title}</strong>
+            <small>{`${item.scopeLabel ? `${item.scopeLabel} · ` : ''}${item.agentPreset.replaceAll('_', ' ')} · ${item.lastMessageAt.slice(0, 10)}`}</small>
+          </Link>
+          <button
+            type="button"
+            aria-label={`${zh ? '归档' : 'Archive'} ${item.title}`}
+            disabled={Boolean(pending)}
+            onClick={() => archive(item.id)}
+          >
+            ×
+          </button>
+        </article>
+      ))}
+      {!visibleConversations.length && <p>{zh ? '还没有对话。' : 'No conversation yet.'}</p>}
+    </section>
+  );
 }

@@ -1,0 +1,13 @@
+node_modules
+.next
+dist
+.wrangler
+drizzle
+drizzle-supabase
+public
+evals
+package-lock.json
+**/*.css
+**/*.md
+examples/**/dist
+examples/**/worker-configuration.d.ts

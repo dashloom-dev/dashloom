@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertReportScheduleBatchSucceeded, reportScheduleErrorCode, reportScheduleOccurrenceAt, reportScheduleRetryAt } from '../lib/report-schedule-policy.ts';
+import {
+  assertReportScheduleBatchSucceeded,
+  reportScheduleErrorCode,
+  reportScheduleOccurrenceAt,
+  reportScheduleRetryAt,
+} from '../lib/report-schedule-policy.ts';
 
 test('scheduled report failures expose stable operational codes', () => {
-  assert.equal(reportScheduleErrorCode(new Error('Connect a validated AI provider before running analysis.')), 'MODEL_UNAVAILABLE');
-  assert.equal(reportScheduleErrorCode(new Error('Sync evidence supported by Revenue Analyst before running analysis.')), 'EVIDENCE_UNAVAILABLE');
+  assert.equal(
+    reportScheduleErrorCode(new Error('Connect a validated AI provider before running analysis.')),
+    'MODEL_UNAVAILABLE',
+  );
+  assert.equal(
+    reportScheduleErrorCode(new Error('Sync evidence supported by Revenue Analyst before running analysis.')),
+    'EVIDENCE_UNAVAILABLE',
+  );
   assert.equal(reportScheduleErrorCode(new Error('Scheduled report delivery failed.')), 'DELIVERY_FAILED');
   assert.equal(reportScheduleErrorCode(new Error('private provider response')), 'MODEL_UNAVAILABLE');
   assert.equal(reportScheduleErrorCode(new Error('unexpected')), 'REPORT_GENERATION_FAILED');
@@ -19,11 +30,16 @@ test('scheduled report retries back off from fifteen minutes and cap at six hour
 
 test('a failed schedule marks the outer automation task as failed', () => {
   assert.doesNotThrow(() => assertReportScheduleBatchSucceeded([]));
-  assert.doesNotThrow(() => assertReportScheduleBatchSucceeded([{ status: 'ready' }, { status: 'delivered' }]));
+  assert.doesNotThrow(() =>
+    assertReportScheduleBatchSucceeded([{ status: 'ready' }, { status: 'delivered' }]),
+  );
   assert.throws(() => assertReportScheduleBatchSucceeded([{ status: 'ready' }, { status: 'error' }]));
 });
 
 test('schedule retries preserve the original occurrence identity', () => {
   assert.equal(reportScheduleOccurrenceAt(null, '2026-08-26T08:00:00.000Z'), '2026-08-26T08:00:00.000Z');
-  assert.equal(reportScheduleOccurrenceAt('2026-08-26T08:00:00.000Z', '2026-08-26T08:15:00.000Z'), '2026-08-26T08:00:00.000Z');
+  assert.equal(
+    reportScheduleOccurrenceAt('2026-08-26T08:00:00.000Z', '2026-08-26T08:15:00.000Z'),
+    '2026-08-26T08:00:00.000Z',
+  );
 });

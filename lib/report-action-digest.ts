@@ -12,7 +12,7 @@ export function formatAgentActionDigest(actions: ReportAction[], now = new Date(
   const today = now.toISOString().slice(0, 10);
   const items = actions.map((action) => {
     const dueDate = action.dueAt?.slice(0, 10);
-    const due = dueDate ? dueDate < today ? ` · overdue since ${dueDate}` : ` · due ${dueDate}` : '';
+    const due = dueDate ? (dueDate < today ? ` · overdue since ${dueDate}` : ` · due ${dueDate}`) : '';
     return `- **[${action.severity.toUpperCase()}] ${action.title}** — ${action.status.replaceAll('_', ' ')} · seen ${action.occurrenceCount}×${due}\n  - ${action.recommendedAction}`;
   });
   return `## Action progress\n\n${items.join('\n')}`;
