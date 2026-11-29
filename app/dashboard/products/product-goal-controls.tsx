@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ConfirmDialog } from '../confirm-dialog';
 
 type Product = { id: string; name: string };
 type Goal = { id: string; productId: string; productName: string; name: string; metric: string; source: string | null; currency: string | null; direction: string; period: string; targetValue: number; enabled: boolean; currentValue: number | null; progressPercent: number | null; status: string; periodStart: string; periodEnd: string };
@@ -10,6 +11,7 @@ export function ProductGoalControls({ products, goals, canManage }: { products: 
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,11 +35,11 @@ export function ProductGoalControls({ products, goals, canManage }: { products: 
   }
 
   async function remove(goal: Goal) {
-    if (!window.confirm(`Delete “${goal.name}”? Historical Agent evidence remains frozen.`)) return;
     setPending(true);
     const response = await fetch('/api/product-goals', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: goal.id }) });
     const result = await response.json() as { error?: string };
     setPending(false);
+    setDeleteTarget(null);
     setMessage(result.error || 'Goal deleted.');
     if (response.ok) router.refresh();
   }
@@ -63,8 +65,21 @@ export function ProductGoalControls({ products, goals, canManage }: { products: 
       <div className="goal-progress"><i style={{ width: `${Math.min(100, goal.progressPercent || 0)}%` }} /></div>
       <p><strong>{formatGoalValue(goal.currentValue, goal.currency)}</strong><span>{goal.direction === 'at_least' ? '≥' : '≤'} {formatGoalValue(goal.targetValue, goal.currency)}</span></p>
       <small>{goal.metric}{goal.source ? ` · ${goal.source}` : ' · all sources'} · {goal.periodStart}–{goal.periodEnd}{goal.progressPercent === null ? ' · waiting for data' : ` · ${goal.progressPercent.toFixed(1)}% progress`}</small>
-      {canManage && <footer><button className="report-deliver" type="button" disabled={pending} onClick={() => toggle(goal)}>{goal.enabled ? 'Pause' : 'Enable'}</button><button className="report-deliver" type="button" disabled={pending} onClick={() => remove(goal)}>Delete</button></footer>}
+      {canManage && <footer><button className="report-deliver" type="button" disabled={pending} onClick={() => toggle(goal)}>{goal.enabled ? 'Pause' : 'Enable'}</button><button className="report-deliver" type="button" disabled={pending} onClick={() => setDeleteTarget(goal)}>Delete</button></footer>}
     </article>)}{!goals.length && <div className="panel-empty"><p>No operating targets yet. Add one to let the Agent reason about progress instead of change alone.</p></div>}</div>
+
+    <ConfirmDialog
+      open={Boolean(deleteTarget)}
+      eyebrow="DELETE GOAL"
+      title={deleteTarget ? `Delete “${deleteTarget.name}”?` : ''}
+      description="Historical Agent evidence remains frozen."
+      confirmLabel={pending ? 'Working…' : 'Delete'}
+      cancelLabel="Cancel"
+      tone="danger"
+      pending={pending}
+      onConfirm={() => { if (deleteTarget) void remove(deleteTarget); }}
+      onCancel={() => { if (!pending) setDeleteTarget(null); }}
+    />
   </section>;
 }
 

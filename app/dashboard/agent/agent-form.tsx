@@ -10,6 +10,7 @@ import { AgentScopeReadiness, isAgentScopeReady } from '@/lib/agent-scope';
 import { translateDashboard } from '../dashboard-translations';
 import { agentBeforeNewConversationEvent, agentConversationSavedEvent } from './agent-conversation-pane';
 import { AgentReasoningSummary, AgentRunTrace, type AgentExecutionTraceStep } from './agent-run-transparency';
+import { ConfirmDialog } from '../confirm-dialog';
 import { AGENT_IMAGE_ACCEPT, AGENT_IMAGE_MAX_BYTES, AGENT_IMAGE_MAX_COUNT, AGENT_IMAGE_MAX_TOTAL_BYTES } from '@/lib/agent-images';
 
 import { agentStreamParagraphs } from '@/lib/agent-stream';
@@ -73,6 +74,8 @@ export function AgentForm({ available, readinessByScope, lockedReady = false, de
     if (liveHost && followOutput.current) liveHost.scrollTo({ top: liveHost.scrollHeight, behavior: 'instant' });
   }, [liveHost, answer, progress, pending]);
   const [attachments, setAttachments] = useState<ImageAttachment[]>([]);
+  const [confirmState, setConfirmState] = useState<{ title: string; description: string; confirmLabel: string; cancelLabel: string; onConfirm: () => void } | null>(null);
+  const bypassGuardRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -83,11 +86,44 @@ export function AgentForm({ available, readinessByScope, lockedReady = false, de
     if (!pending) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const guardLinks = (event: MouseEvent) => {
-      const link = (event.target as HTMLElement | null)?.closest('a[href]');
-      if (link && !window.confirm(zh ? '离开当前页面会中断本次交流。确定离开吗？' : 'Leaving this page will interrupt this conversation. Leave anyway?')) event.preventDefault();
+      if (bypassGuardRef.current) return;
+      const link = (event.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const targetHref = link.href;
+      setConfirmState({
+        title: zh ? '离开当前页面？' : 'Leave this page?',
+        description: zh ? '离开当前页面会中断本次交流。确定离开吗？' : 'Leaving this page will interrupt this conversation. Leave anyway?',
+        confirmLabel: zh ? '离开页面' : 'Leave anyway',
+        cancelLabel: zh ? '留在此页' : 'Stay',
+        onConfirm: () => {
+          setConfirmState(null);
+          abortRef.current?.abort();
+          if (link.isConnected) {
+            bypassGuardRef.current = true;
+            link.click();
+            window.setTimeout(() => { bypassGuardRef.current = false; }, 0);
+          } else {
+            window.location.assign(targetHref);
+          }
+        },
+      });
     };
     const guardNewConversation = (event: Event) => {
-      if (!window.confirm(zh ? '新建对话会中断本次交流。确定新建吗？' : 'Starting a new conversation will interrupt this one. Continue?')) event.preventDefault();
+      event.preventDefault();
+      const proceed = (event as CustomEvent<{ proceed?: () => void }>).detail?.proceed;
+      setConfirmState({
+        title: zh ? '中断当前交流？' : 'Interrupt current conversation?',
+        description: zh ? '新建对话会中断本次交流。确定新建吗？' : 'Starting a new conversation will interrupt this one. Continue?',
+        confirmLabel: zh ? '继续新建' : 'Continue',
+        cancelLabel: zh ? '取消' : 'Cancel',
+        onConfirm: () => {
+          setConfirmState(null);
+          abortRef.current?.abort();
+          proceed?.();
+        },
+      });
     };
     window.addEventListener('beforeunload', warn);
     window.addEventListener(agentBeforeNewConversationEvent, guardNewConversation);
@@ -214,6 +250,7 @@ export function AgentForm({ available, readinessByScope, lockedReady = false, de
     } finally {
       abortRef.current = null;
       setPending(false);
+      setConfirmState(null);
     }
   }
   function onQuestionKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -248,7 +285,20 @@ export function AgentForm({ available, readinessByScope, lockedReady = false, de
       <textarea name="question" required minLength={3} maxLength={1000} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={onQuestionKeyDown} onPaste={onPaste} disabled={!available || pending} placeholder={context.id && !startsNewConversation ? (zh ? '继续追问；Enter 发送，Shift + Enter 换行，也可粘贴截图…' : 'Ask a follow-up. Enter to send, Shift + Enter for a new line, or paste a screenshot…') : (zh ? '询问问题，或粘贴截图让 Agent 分析…' : 'Ask a question, or paste a screenshot for the Agent to analyze…')} />
       <footer><div className="agent-attachment-control"><input ref={fileInputRef} type="file" accept={AGENT_IMAGE_ACCEPT} multiple hidden onChange={(event) => { addImages([...event.target.files || []]); event.target.value = ''; }} /><button type="button" className="agent-attach-button" disabled={!available || pending || attachments.length >= AGENT_IMAGE_MAX_COUNT} onClick={() => fileInputRef.current?.click()}>{zh ? '＋ 添加图片' : '＋ Add images'}</button><small>{attachments.length}/{AGENT_IMAGE_MAX_COUNT}</small></div><small>{message || (formReady ? attachments.length ? (zh ? '原图仅随本次请求发送；历史记录只保存哈希和证据 ID。' : 'Original images are sent only for this request; history stores only hashes and evidence IDs.') : context.id && !startsNewConversation ? (zh ? '沿用当前范围，并使用最新证据。' : 'Uses the current scope and latest evidence.') : (zh ? '将保存本次证据快照，方便后续审计。' : 'Saves an evidence snapshot for later review.') : readinessMessage)}</small>{pending ? <button type="button" className="app-secondary" onClick={() => abortRef.current?.abort()}>{zh ? '停止' : 'Stop'}</button> : <button className="app-primary" disabled={!formReady}>{context.id && !startsNewConversation ? (zh ? '发送' : 'Send') : (zh ? '开始新对话' : 'Start new conversation')}</button>}</footer>
     </div>
-  </form></>;
+  </form>
+  <ConfirmDialog
+    open={pending && Boolean(confirmState)}
+    eyebrow={zh ? '中断确认' : 'INTERRUPT ANALYSIS'}
+    title={confirmState?.title || ''}
+    description={confirmState?.description || ''}
+    confirmLabel={confirmState?.confirmLabel}
+    cancelLabel={confirmState?.cancelLabel}
+    tone="warning"
+    zh={zh}
+    onConfirm={() => confirmState?.onConfirm()}
+    onCancel={() => setConfirmState(null)}
+  />
+  </>;
 }
 
 function VerifiedAnswer({ turn, zh }: { turn: SavedTurn; zh: boolean }) {

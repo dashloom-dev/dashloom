@@ -39,26 +39,30 @@ export function ConversationList({ conversations, activeId, zh = false }: { conv
   }
 
   function startNewConversation() {
-    if (!window.dispatchEvent(new Event(agentBeforeNewConversationEvent, { cancelable: true }))) return;
-    showNewConversation('push');
+    const proceed = () => showNewConversation('push');
+    if (!window.dispatchEvent(new CustomEvent(agentBeforeNewConversationEvent, { cancelable: true, detail: { proceed } }))) return;
+    proceed();
   }
 
   async function archive(id: string) {
     const wasActive = !showingNew && currentId === id;
-    if (wasActive && !window.dispatchEvent(new Event(agentBeforeNewConversationEvent, { cancelable: true }))) return;
-    setError('');
-    setPending(id);
-    setHiddenIds((current) => new Set(current).add(id));
-    try {
-      const response = await fetch('/api/agent/conversations', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, status: 'archived' }) });
-      if (!response.ok) throw new Error('Archive request failed');
-      if (wasActive) showNewConversation('replace');
-    } catch {
-      setHiddenIds((current) => { const next = new Set(current); next.delete(id); return next; });
-      setError(zh ? '归档失败，对话已恢复。请重试。' : 'Could not archive the conversation. It has been restored.');
-    } finally {
-      setPending(null);
-    }
+    const runArchive = async () => {
+      setError('');
+      setPending(id);
+      setHiddenIds((current) => new Set(current).add(id));
+      try {
+        const response = await fetch('/api/agent/conversations', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, status: 'archived' }) });
+        if (!response.ok) throw new Error('Archive request failed');
+        if (wasActive) showNewConversation('replace');
+      } catch {
+        setHiddenIds((current) => { const next = new Set(current); next.delete(id); return next; });
+        setError(zh ? '归档失败，对话已恢复。请重试。' : 'Could not archive the conversation. It has been restored.');
+      } finally {
+        setPending(null);
+      }
+    };
+    if (wasActive && !window.dispatchEvent(new CustomEvent(agentBeforeNewConversationEvent, { cancelable: true, detail: { proceed: () => void runArchive() } }))) return;
+    await runArchive();
   }
 
   const visibleConversations = [...savedConversations, ...conversations.filter((item) => !savedConversations.some((saved) => saved.id === item.id))].filter((item) => !hiddenIds.has(item.id));
