@@ -12,8 +12,13 @@ export function normalizeAnalysisRequestQuestion(value: unknown) {
 }
 
 export function parseAnalysisRequestQuestion(evidenceJson: string) {
-  try { return normalizeAnalysisRequestQuestion((JSON.parse(evidenceJson) as { request?: { question?: unknown } }).request?.question); }
-  catch { return null; }
+  try {
+    return normalizeAnalysisRequestQuestion(
+      (JSON.parse(evidenceJson) as { request?: { question?: unknown } }).request?.question,
+    );
+  } catch {
+    return null;
+  }
 }
 
 export function agentTaskRetry(input: {
@@ -23,13 +28,43 @@ export function agentTaskRetry(input: {
   conversationActive: boolean;
   scopeAvailable: boolean;
 }): AgentTaskRetry {
-  if (input.status === 'queued' || input.status === 'running') return { state: 'in_progress', label: 'In progress', reason: 'This task is still being processed.' };
-  if (input.status === 'success') return { state: 'not_needed', label: 'Completed', reason: 'The task completed successfully and does not need a retry.' };
-  if (!input.conversationId) return { state: 'unavailable', label: 'Manual restart', reason: 'Scheduled and legacy tasks must be started again from the Agent workspace.' };
-  if (!input.conversationActive) return { state: 'unavailable', label: 'Conversation closed', reason: 'This task belongs to an archived or removed conversation.' };
-  if (!input.scopeAvailable) return { state: 'unavailable', label: 'Scope unavailable', reason: 'The product used by this task is no longer available.' };
-  if (!input.question) return { state: 'unavailable', label: 'Prompt unavailable', reason: 'The original prompt cannot be recovered safely.' };
-  return { state: 'available', label: 'Ready to retry', reason: 'Retry with the original prompt, locked scope, fresh evidence, and current quota checks.' };
+  if (input.status === 'queued' || input.status === 'running')
+    return { state: 'in_progress', label: 'In progress', reason: 'This task is still being processed.' };
+  if (input.status === 'success')
+    return {
+      state: 'not_needed',
+      label: 'Completed',
+      reason: 'The task completed successfully and does not need a retry.',
+    };
+  if (!input.conversationId)
+    return {
+      state: 'unavailable',
+      label: 'Manual restart',
+      reason: 'Scheduled and legacy tasks must be started again from the Agent workspace.',
+    };
+  if (!input.conversationActive)
+    return {
+      state: 'unavailable',
+      label: 'Conversation closed',
+      reason: 'This task belongs to an archived or removed conversation.',
+    };
+  if (!input.scopeAvailable)
+    return {
+      state: 'unavailable',
+      label: 'Scope unavailable',
+      reason: 'The product used by this task is no longer available.',
+    };
+  if (!input.question)
+    return {
+      state: 'unavailable',
+      label: 'Prompt unavailable',
+      reason: 'The original prompt cannot be recovered safely.',
+    };
+  return {
+    state: 'available',
+    label: 'Ready to retry',
+    reason: 'Retry with the original prompt, locked scope, fresh evidence, and current quota checks.',
+  };
 }
 
 export function agentTaskDuration(startedAt: string | null, finishedAt: string | null) {

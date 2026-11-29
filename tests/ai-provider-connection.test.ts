@@ -9,7 +9,10 @@ test('Cloudflare-compatible provider validation rejects redirects manually', () 
   const adapter = readFileSync(new URL('../lib/openai-compatible.ts', import.meta.url), 'utf8');
   const agent = readFileSync(new URL('../lib/agent.ts', import.meta.url), 'utf8');
   const form = readFileSync(new URL('../app/dashboard/settings/provider-form.tsx', import.meta.url), 'utf8');
-  const migration = readFileSync(new URL('../drizzle/0001_sparkling_vivisector.sql', import.meta.url), 'utf8');
+  const migration = readFileSync(
+    new URL('../drizzle/0001_sparkling_vivisector.sql', import.meta.url),
+    'utf8',
+  );
 
   assert.doesNotMatch(safeUrl, /redirect:\s*['"]error['"]/);
   assert.match(safeUrl, /redirect:\s*['"]manual['"]/);

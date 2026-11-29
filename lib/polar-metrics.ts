@@ -9,7 +9,8 @@ export type PolarOrder = {
 };
 
 export function polarOrderAmounts(order: PolarOrder) {
-  const commercial = order.paid === true || ['paid', 'refunded', 'partially_refunded'].includes(order.status || '');
+  const commercial =
+    order.paid === true || ['paid', 'refunded', 'partially_refunded'].includes(order.status || '');
   return {
     revenueMinor: commercial ? Math.max(0, order.net_amount || 0) : 0,
     refundsMinor: commercial ? Math.max(0, order.refunded_amount || 0) : 0,

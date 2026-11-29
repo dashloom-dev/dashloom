@@ -8,17 +8,28 @@ export const allowedAgentActionTransitions: Record<AgentActionStatus, readonly A
   dismissed: ['planned'],
 };
 
-export function canTransitionAgentAction(from: AgentActionStatus, to: AgentActionStatus) { return from === to || allowedAgentActionTransitions[from].includes(to); }
+export function canTransitionAgentAction(from: AgentActionStatus, to: AgentActionStatus) {
+  return from === to || allowedAgentActionTransitions[from].includes(to);
+}
 
 export function agentActionStatusAfterRecurrence(status: AgentActionStatus): AgentActionStatus {
   return status === 'done' ? 'suggested' : status;
 }
 
 export function normalizedActionIdentity(input: { productId: string | null; title: string; action: string }) {
-  return [input.productId || 'workspace', input.title, input.action].map((value) => value.trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
+  return [input.productId || 'workspace', input.title, input.action]
+    .map((value) => value.trim().toLowerCase().replace(/\s+/g, ' '))
+    .join('|');
 }
 
-export async function agentActionFingerprint(input: { productId: string | null; title: string; action: string }) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizedActionIdentity(input)));
+export async function agentActionFingerprint(input: {
+  productId: string | null;
+  title: string;
+  action: string;
+}) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(normalizedActionIdentity(input)),
+  );
   return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
 }

@@ -1,4 +1,9 @@
-export type ReportScheduleErrorCode = 'MODEL_UNAVAILABLE' | 'EVIDENCE_UNAVAILABLE' | 'AGENT_DISABLED' | 'DELIVERY_FAILED' | 'REPORT_GENERATION_FAILED';
+export type ReportScheduleErrorCode =
+  | 'MODEL_UNAVAILABLE'
+  | 'EVIDENCE_UNAVAILABLE'
+  | 'AGENT_DISABLED'
+  | 'DELIVERY_FAILED'
+  | 'REPORT_GENERATION_FAILED';
 
 export function reportScheduleErrorCode(error: unknown): ReportScheduleErrorCode {
   const message = error instanceof Error ? error.message : '';
@@ -11,12 +16,13 @@ export function reportScheduleErrorCode(error: unknown): ReportScheduleErrorCode
 
 export function reportScheduleRetryAt(consecutiveFailures: number, now = new Date()) {
   const exponent = Math.max(0, Math.min(5, consecutiveFailures - 1));
-  const delayMinutes = Math.min(360, 15 * (2 ** exponent));
+  const delayMinutes = Math.min(360, 15 * 2 ** exponent);
   return new Date(now.getTime() + delayMinutes * 60_000).toISOString();
 }
 
 export function assertReportScheduleBatchSucceeded(results: readonly { status: string }[]) {
-  if (results.some((result) => result.status === 'error')) throw new Error('One or more scheduled reports failed.');
+  if (results.some((result) => result.status === 'error'))
+    throw new Error('One or more scheduled reports failed.');
 }
 
 export function reportScheduleOccurrenceAt(activeOccurrenceAt: string | null, plannedAt: string) {

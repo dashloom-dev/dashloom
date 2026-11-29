@@ -6,7 +6,14 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 
 test('infrastructure evidence sources remain visible and separately authorized', () => {
   const sources = read('app/dashboard/sources/page.tsx');
-  for (const connector of ['CloudflareForm', 'CloudflareR2Form', 'CloudflarePagesForm', 'CloudflareQueuesForm', 'GitHubForm', 'VercelForm']) {
+  for (const connector of [
+    'CloudflareForm',
+    'CloudflareR2Form',
+    'CloudflarePagesForm',
+    'CloudflareQueuesForm',
+    'GitHubForm',
+    'VercelForm',
+  ]) {
     assert.match(sources, new RegExp(`<${connector}\\b`));
   }
   assert.match(sources, /Infrastructure & delivery/);
@@ -17,7 +24,7 @@ test('infrastructure evidence sources remain visible and separately authorized',
 test('the compatibility preset has a multi-source outward name', () => {
   const templates = read('lib/dashboard-templates.ts');
   const layout = read('app/dashboard/layout.tsx');
-  assert.match(templates, /cloudflare_operations: \{ eyebrow: 'INFRASTRUCTURE OPERATIONS'/);
+  assert.match(templates, /cloudflare_operations:\s*\{\s*eyebrow:\s*'INFRASTRUCTURE OPERATIONS'/);
   assert.match(layout, /'Infrastructure Ops', '基础设施运维'/);
 });
 
@@ -40,7 +47,10 @@ test('deployment guides describe one deployment-wide locale without workspace sw
     read('docs/deployment-next.zh-CN.md'),
   ];
   for (const guide of guides) {
-    assert.doesNotMatch(guide, /Workspace owners can change|workspace language switching|工作空间 Owner 之后仍可切换|工作空间语言切换/);
+    assert.doesNotMatch(
+      guide,
+      /Workspace owners can change|workspace language switching|工作空间 Owner 之后仍可切换|工作空间语言切换/,
+    );
     assert.match(guide, /whole Community deployment|整个 Community 部署/);
   }
 });

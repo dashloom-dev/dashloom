@@ -5,20 +5,48 @@ import { suggestBusinessMetrics, validateGuidedMappings } from '../lib/business-
 import { buildGuidedD1Configuration } from '../lib/d1-query.ts';
 
 const resources = [
-  { name: 'transactions', columns: [{ name: 'id', type: 'text' }, { name: 'amount_cents', type: 'integer' }, { name: 'paid_at', type: 'text' }] },
-  { name: 'users', columns: [{ name: 'id', type: 'text' }, { name: 'created_at', type: 'text' }] },
-  { name: 'subscriptions', columns: [{ name: 'id', type: 'text' }, { name: 'status', type: 'text' }, { name: 'updated_at', type: 'text' }] },
+  {
+    name: 'transactions',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'amount_cents', type: 'integer' },
+      { name: 'paid_at', type: 'text' },
+    ],
+  },
+  {
+    name: 'users',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'created_at', type: 'text' },
+    ],
+  },
+  {
+    name: 'subscriptions',
+    columns: [
+      { name: 'id', type: 'text' },
+      { name: 'status', type: 'text' },
+      { name: 'updated_at', type: 'text' },
+    ],
+  },
 ];
 
 test('suggests common business fields without requiring SQL', () => {
   const suggestions = suggestBusinessMetrics(resources);
-  assert.equal(suggestions.find((item) => item.metric === 'revenue')?.options[0]?.reason, 'transactions.amount_cents');
+  assert.equal(
+    suggestions.find((item) => item.metric === 'revenue')?.options[0]?.reason,
+    'transactions.amount_cents',
+  );
   assert.equal(suggestions.find((item) => item.metric === 'signups')?.options[0]?.reason, 'users.id');
-  assert.equal(suggestions.find((item) => item.metric === 'active_subscriptions')?.options[0]?.filterColumn, 'status');
+  assert.equal(
+    suggestions.find((item) => item.metric === 'active_subscriptions')?.options[0]?.filterColumn,
+    'status',
+  );
 });
 
 test('validates selections against the discovered schema and builds bounded read-only D1 SQL', () => {
-  const mappings = suggestBusinessMetrics(resources).map((item) => item.options[0]).filter(Boolean);
+  const mappings = suggestBusinessMetrics(resources)
+    .map((item) => item.options[0])
+    .filter(Boolean);
   const validated = validateGuidedMappings(resources, mappings);
   const configuration = buildGuidedD1Configuration(validated, 'usd');
   assert.equal(configuration.metricDimensions?.revenue?.currency, 'USD');
@@ -29,15 +57,32 @@ test('validates selections against the discovered schema and builds bounded read
 });
 
 test('rejects a field that was not present during discovery', () => {
-  assert.throws(() => validateGuidedMappings(resources, [{
-    metric: 'revenue', resource: 'transactions', valueColumn: 'secret_total', dateColumn: 'paid_at', confidence: 'high', reason: 'transactions.secret_total',
-  }]));
+  assert.throws(() =>
+    validateGuidedMappings(resources, [
+      {
+        metric: 'revenue',
+        resource: 'transactions',
+        valueColumn: 'secret_total',
+        dateColumn: 'paid_at',
+        confidence: 'high',
+        reason: 'transactions.secret_total',
+      },
+    ]),
+  );
 });
 
 test('restores server-discovered filters and scale instead of trusting client metadata', () => {
-  const [mapping] = validateGuidedMappings(resources, [{
-    metric: 'revenue', resource: 'transactions', valueColumn: 'amount_cents', dateColumn: 'paid_at', scale: 1, confidence: 'low', reason: 'tampered',
-  }]);
+  const [mapping] = validateGuidedMappings(resources, [
+    {
+      metric: 'revenue',
+      resource: 'transactions',
+      valueColumn: 'amount_cents',
+      dateColumn: 'paid_at',
+      scale: 1,
+      confidence: 'low',
+      reason: 'tampered',
+    },
+  ]);
   assert.equal(mapping.scale, 0.01);
   assert.equal(mapping.confidence, 'high');
   assert.equal(mapping.reason, 'transactions.amount_cents');
@@ -52,21 +97,53 @@ test('D1 discovery uses supported PRAGMA statements instead of the denied metada
 
 test('does not turn generic ids or payment statuses into unrelated business metrics', () => {
   const suggestions = suggestBusinessMetrics([
-    { name: 'blog_categories', columns: [{ name: 'id', type: 'integer', primaryKey: true }, { name: 'created_at', type: 'text' }] },
-    { name: 'payment_orders', columns: [{ name: 'merchant_order_id', type: 'text', primaryKey: true }, { name: 'amount_cents', type: 'integer' }, { name: 'status', type: 'text' }, { name: 'created_at', type: 'text' }] },
+    {
+      name: 'blog_categories',
+      columns: [
+        { name: 'id', type: 'integer', primaryKey: true },
+        { name: 'created_at', type: 'text' },
+      ],
+    },
+    {
+      name: 'payment_orders',
+      columns: [
+        { name: 'merchant_order_id', type: 'text', primaryKey: true },
+        { name: 'amount_cents', type: 'integer' },
+        { name: 'status', type: 'text' },
+        { name: 'created_at', type: 'text' },
+      ],
+    },
   ]);
-  assert.equal(suggestions.find((item) => item.metric === 'orders')?.options[0]?.reason, 'payment_orders.merchant_order_id');
+  assert.equal(
+    suggestions.find((item) => item.metric === 'orders')?.options[0]?.reason,
+    'payment_orders.merchant_order_id',
+  );
   assert.equal(suggestions.find((item) => item.metric === 'active_subscriptions')?.options.length, 0);
-  assert.ok(!suggestions.find((item) => item.metric === 'orders')?.options.some((option) => option.resource === 'blog_categories'));
+  assert.ok(
+    !suggestions
+      .find((item) => item.metric === 'orders')
+      ?.options.some((option) => option.resource === 'blog_categories'),
+  );
 });
 
 test('filters revenue and orders to successful payment states when a status field exists', () => {
   const suggestions = suggestBusinessMetrics([
-    { name: 'payment_orders', columns: [{ name: 'id', type: 'text' }, { name: 'amount_cents', type: 'integer' }, { name: 'status', type: 'text' }, { name: 'created_at', type: 'text' }] },
+    {
+      name: 'payment_orders',
+      columns: [
+        { name: 'id', type: 'text' },
+        { name: 'amount_cents', type: 'integer' },
+        { name: 'status', type: 'text' },
+        { name: 'created_at', type: 'text' },
+      ],
+    },
   ]);
-  const mappings = suggestions.flatMap((item) => item.options[0] ? [item.options[0]] : []);
+  const mappings = suggestions.flatMap((item) => (item.options[0] ? [item.options[0]] : []));
   const configuration = buildGuidedD1Configuration(mappings);
-  assert.match(configuration.sql, /lower\(CAST\("status" AS TEXT\)\) IN \('paid', 'completed', 'complete', 'succeeded', 'success', 'captured'\)/);
+  assert.match(
+    configuration.sql,
+    /lower\(CAST\("status" AS TEXT\)\) IN \('paid', 'completed', 'complete', 'succeeded', 'success', 'captured'\)/,
+  );
 });
 
 test('guided connector submissions omit hidden advanced mapping fields', async () => {

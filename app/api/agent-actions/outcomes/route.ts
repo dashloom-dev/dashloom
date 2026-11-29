@@ -8,6 +8,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const workspace = await getPrimaryWorkspace(session.user.id);
   if (!workspace) return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-  if (!['owner', 'admin', 'member'].includes(workspace.role)) return NextResponse.json({ error: 'Member access required' }, { status: 403 });
+  if (!['owner', 'admin', 'member'].includes(workspace.role))
+    return NextResponse.json({ error: 'Member access required' }, { status: 403 });
   return NextResponse.json(await refreshAgentActionOutcomes(workspace.id, 50));
 }

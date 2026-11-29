@@ -23,14 +23,16 @@ function internalDestination(anchor: HTMLAnchorElement) {
     destination.pathname === current.pathname &&
     destination.search === current.search &&
     destination.hash !== current.hash
-  ) return null;
+  )
+    return null;
   if (destination.href === current.href) return null;
 
   return `${destination.pathname}${destination.search}${destination.hash}`;
 }
 
 function clearInteractionAttributes() {
-  document.querySelectorAll<HTMLElement>('[data-instant-pressed], [data-instant-action], [data-instant-navigation]')
+  document
+    .querySelectorAll<HTMLElement>('[data-instant-pressed], [data-instant-action], [data-instant-navigation]')
     .forEach((element) => {
       delete element.dataset.instantPressed;
       delete element.dataset.instantAction;
@@ -64,15 +66,18 @@ export function InstantInteractionFeedback() {
     window.location.assign(destination);
   }, [finishNavigation]);
 
-  const startNavigation = useCallback((anchor: HTMLAnchorElement) => {
-    const destination = internalDestination(anchor);
-    if (!destination) return;
-    anchor.dataset.instantNavigation = 'pending';
-    navigationDestination.current = destination;
-    setNavigationOrigin(routeKey);
-    if (navigationTimer.current) clearTimeout(navigationTimer.current);
-    navigationTimer.current = setTimeout(recoverNavigation, NAVIGATION_TIMEOUT_MS);
-  }, [recoverNavigation, routeKey]);
+  const startNavigation = useCallback(
+    (anchor: HTMLAnchorElement) => {
+      const destination = internalDestination(anchor);
+      if (!destination) return;
+      anchor.dataset.instantNavigation = 'pending';
+      navigationDestination.current = destination;
+      setNavigationOrigin(routeKey);
+      if (navigationTimer.current) clearTimeout(navigationTimer.current);
+      navigationTimer.current = setTimeout(recoverNavigation, NAVIGATION_TIMEOUT_MS);
+    },
+    [recoverNavigation, routeKey],
+  );
 
   useEffect(() => {
     if (navigationTimer.current) clearTimeout(navigationTimer.current);
@@ -111,7 +116,9 @@ export function InstantInteractionFeedback() {
 
     const findInteractive = (target: EventTarget | null) =>
       target instanceof Element
-        ? target.closest<HTMLElement>('button, input[type="button"], input[type="submit"], [role="button"], a[href]')
+        ? target.closest<HTMLElement>(
+            'button, input[type="button"], input[type="submit"], [role="button"], a[href]',
+          )
         : null;
 
     const onPointerDown = (event: PointerEvent) => {
@@ -132,12 +139,11 @@ export function InstantInteractionFeedback() {
           return;
         }
         if (event.defaultPrevented) return;
-        const isSubmitter = (
-          element instanceof HTMLButtonElement && element.type === 'submit'
-        ) || (
-          element instanceof HTMLInputElement && element.type === 'submit'
-        );
-        if (!isSubmitter && element.matches('button, input[type="button"], [role="button"]')) showAction(element);
+        const isSubmitter =
+          (element instanceof HTMLButtonElement && element.type === 'submit') ||
+          (element instanceof HTMLInputElement && element.type === 'submit');
+        if (!isSubmitter && element.matches('button, input[type="button"], [role="button"]'))
+          showAction(element);
       });
     };
 
@@ -165,6 +171,8 @@ export function InstantInteractionFeedback() {
       data-active={navigating ? 'true' : 'false'}
       role="progressbar"
       aria-label="Loading page"
-    ><span /></div>
+    >
+      <span />
+    </div>
   );
 }

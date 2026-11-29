@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { agentTaskDuration, agentTaskRetry, normalizeAnalysisRequestQuestion, parseAnalysisRequestQuestion } from '../lib/agent-task-center.ts';
+import {
+  agentTaskDuration,
+  agentTaskRetry,
+  normalizeAnalysisRequestQuestion,
+  parseAnalysisRequestQuestion,
+} from '../lib/agent-task-center.ts';
 
 test('task center recovers only a valid original Agent question', () => {
   assert.equal(parseAnalysisRequestQuestion('{"request":{"question":" What changed? "}}'), 'What changed?');
@@ -11,7 +16,13 @@ test('task center recovers only a valid original Agent question', () => {
 });
 
 test('failed task retry requires an active conversation, available scope, and exact prompt', () => {
-  const base = { status: 'error' as const, question: 'What changed?', conversationId: 'conversation', conversationActive: true, scopeAvailable: true };
+  const base = {
+    status: 'error' as const,
+    question: 'What changed?',
+    conversationId: 'conversation',
+    conversationActive: true,
+    scopeAvailable: true,
+  };
   assert.equal(agentTaskRetry(base).state, 'available');
   assert.equal(agentTaskRetry({ ...base, conversationActive: false }).state, 'unavailable');
   assert.equal(agentTaskRetry({ ...base, scopeAvailable: false }).state, 'unavailable');

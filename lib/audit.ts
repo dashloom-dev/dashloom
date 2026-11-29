@@ -1,8 +1,24 @@
 import { getDb } from '@/db';
 import { auditEvents } from '@/db/schema';
 
-export async function recordAuditEvent(input: { workspaceId: string; actorUserId?: string | null; action: string; targetType: string; targetId?: string | null; metadata?: Record<string, unknown> }) {
-  await getDb().insert(auditEvents).values({ workspaceId: input.workspaceId, actorUserId: input.actorUserId || null, action: input.action, targetType: input.targetType, targetId: input.targetId || null, metadataJson: JSON.stringify(input.metadata || {}) });
+export async function recordAuditEvent(input: {
+  workspaceId: string;
+  actorUserId?: string | null;
+  action: string;
+  targetType: string;
+  targetId?: string | null;
+  metadata?: Record<string, unknown>;
+}) {
+  await getDb()
+    .insert(auditEvents)
+    .values({
+      workspaceId: input.workspaceId,
+      actorUserId: input.actorUserId || null,
+      action: input.action,
+      targetType: input.targetType,
+      targetId: input.targetId || null,
+      metadataJson: JSON.stringify(input.metadata || {}),
+    });
 }
 
 export async function hashInvitationToken(token: string) {

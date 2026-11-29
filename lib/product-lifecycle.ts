@@ -43,12 +43,22 @@ const detachedLabels: Array<[keyof ProductDeletionCounts, string]> = [
 ];
 
 export function normalizeProductDomain(value: string) {
-  const normalized = value.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
+  const normalized = value
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
   return normalized || null;
 }
 
 export function buildProductSlug(value: string) {
-  return value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'product';
+  return (
+    value
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'product'
+  );
 }
 
 export function summarizeProductDeletionImpact(counts: ProductDeletionCounts): ProductDeletionImpact {

@@ -34,9 +34,23 @@ function overlay({ title, subtitle, eyebrow }) {
 }
 
 for (const card of [
-  { file: 'og-dashloom.png', eyebrow: 'OPEN-SOURCE AI PRODUCT INTELLIGENCE', title: ['Turn every signal', 'into your next move.'], subtitle: 'Connect data. Explain change. Act with evidence.' },
-  { file: 'og-zh.png', eyebrow: '开源 AI 产品智能平台', title: ['让所有产品数据，', '变成下一步行动。'], subtitle: '连接数据 · 解释变化 · 基于证据行动' },
+  {
+    file: 'og-dashloom.png',
+    eyebrow: 'OPEN-SOURCE AI PRODUCT INTELLIGENCE',
+    title: ['Turn every signal', 'into your next move.'],
+    subtitle: 'Connect data. Explain change. Act with evidence.',
+  },
+  {
+    file: 'og-zh.png',
+    eyebrow: '开源 AI 产品智能平台',
+    title: ['让所有产品数据，', '变成下一步行动。'],
+    subtitle: '连接数据 · 解释变化 · 基于证据行动',
+  },
 ]) {
-  const output = await sharp(background).resize(1200, 630, { fit: 'cover' }).composite([{ input: overlay(card) }]).png({ compressionLevel: 9 }).toBuffer();
+  const output = await sharp(background)
+    .resize(1200, 630, { fit: 'cover' })
+    .composite([{ input: overlay(card) }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
   await writeFile(resolve(publicDir, card.file), output);
 }

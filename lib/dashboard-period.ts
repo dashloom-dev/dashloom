@@ -11,5 +11,9 @@ export function dashboardComparisonWindow(latestMetricDate: string | null | unde
   if (!Number.isInteger(days) || days < 1 || days > 365) return null;
   const parsed = new Date(`${latestMetricDate}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== latestMetricDate) return null;
-  return { start: shiftUtcDate(latestMetricDate, -(days * 2 - 1)), split: shiftUtcDate(latestMetricDate, -(days - 1)), end: latestMetricDate };
+  return {
+    start: shiftUtcDate(latestMetricDate, -(days * 2 - 1)),
+    split: shiftUtcDate(latestMetricDate, -(days - 1)),
+    end: latestMetricDate,
+  };
 }

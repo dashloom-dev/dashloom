@@ -14,7 +14,14 @@ export type ProductGoalDefinition = {
   period: ProductGoalPeriod;
   targetValue: number;
 };
-export type ProductGoalMetricPoint = { productId: string; source: string; metric: string; metricDate: string; value: number; dimensionsJson?: string };
+export type ProductGoalMetricPoint = {
+  productId: string;
+  source: string;
+  metric: string;
+  metricDate: string;
+  value: number;
+  dimensionsJson?: string;
+};
 
 const periodDays: Record<ProductGoalPeriod, number> = { daily: 1, weekly: 7, monthly: 30, quarterly: 90 };
 
@@ -40,26 +47,52 @@ export function productGoalWindow(period: ProductGoalPeriod, endDate: string) {
   return { start: day(end, -(periodDays[period] - 1)), end: endDate, days: periodDays[period] };
 }
 
-export function evaluateProductGoals(goals: ProductGoalDefinition[], points: ProductGoalMetricPoint[], endDate: string) {
+export function evaluateProductGoals(
+  goals: ProductGoalDefinition[],
+  points: ProductGoalMetricPoint[],
+  endDate: string,
+) {
   return goals.map((goal) => {
     const window = productGoalWindow(goal.period, endDate);
     const accumulator = emptyRollup();
     for (const point of points) {
-      if (point.productId !== goal.productId || point.metric !== goal.metric || point.metricDate < window.start || point.metricDate > window.end) continue;
+      if (
+        point.productId !== goal.productId ||
+        point.metric !== goal.metric ||
+        point.metricDate < window.start ||
+        point.metricDate > window.end
+      )
+        continue;
       if (goal.source && point.source !== goal.source) continue;
       if (goal.currency && currencyOf(point.dimensionsJson) !== goal.currency.toLowerCase()) continue;
       addRollupValue(accumulator, point.metricDate, point.value);
     }
     const hasData = accumulator.count > 0;
     const currentValue = hasData ? finishRollup(goal.metric, accumulator) : null;
-    const achieved = currentValue !== null && (goal.direction === 'at_least' ? currentValue >= goal.targetValue : currentValue <= goal.targetValue);
-    const rawProgress = currentValue === null
-      ? null
-      : goal.direction === 'at_least'
-        ? goal.targetValue === 0 ? 100 : (currentValue / goal.targetValue) * 100
-        : currentValue <= goal.targetValue ? 100 : currentValue === 0 ? 100 : (goal.targetValue / currentValue) * 100;
+    const achieved =
+      currentValue !== null &&
+      (goal.direction === 'at_least' ? currentValue >= goal.targetValue : currentValue <= goal.targetValue);
+    const rawProgress =
+      currentValue === null
+        ? null
+        : goal.direction === 'at_least'
+          ? goal.targetValue === 0
+            ? 100
+            : (currentValue / goal.targetValue) * 100
+          : currentValue <= goal.targetValue
+            ? 100
+            : currentValue === 0
+              ? 100
+              : (goal.targetValue / currentValue) * 100;
     const progressPercent = rawProgress === null ? null : Math.max(0, Math.min(999, rawProgress));
-    const status = currentValue === null ? 'no_data' as const : achieved ? 'achieved' as const : (progressPercent || 0) >= 80 ? 'at_risk' as const : 'off_track' as const;
+    const status =
+      currentValue === null
+        ? ('no_data' as const)
+        : achieved
+          ? ('achieved' as const)
+          : (progressPercent || 0) >= 80
+            ? ('at_risk' as const)
+            : ('off_track' as const);
     return {
       evidenceId: `goal:${goal.id}`,
       goalId: goal.id,

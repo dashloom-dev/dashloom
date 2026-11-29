@@ -1,6 +1,6 @@
 export const guidedBusinessMetrics = ['revenue', 'orders', 'signups', 'active_subscriptions'] as const;
 
-export type GuidedBusinessMetric = typeof guidedBusinessMetrics[number];
+export type GuidedBusinessMetric = (typeof guidedBusinessMetrics)[number];
 export type DiscoveryConfidence = 'high' | 'medium' | 'low';
 export type DiscoveredColumn = { name: string; type: string; primaryKey?: boolean };
 export type DiscoveredResource = { name: string; columns: DiscoveredColumn[] };
@@ -30,7 +30,16 @@ const resourceHints: Record<GuidedBusinessMetric, string[]> = {
 };
 
 const valueHints: Record<GuidedBusinessMetric, string[]> = {
-  revenue: ['amount_cents', 'total_cents', 'amount', 'total', 'revenue', 'gross_amount', 'net_amount', 'price'],
+  revenue: [
+    'amount_cents',
+    'total_cents',
+    'amount',
+    'total',
+    'revenue',
+    'gross_amount',
+    'net_amount',
+    'price',
+  ],
   orders: ['id', 'order_id', 'transaction_id', 'payment_id'],
   signups: ['id', 'user_id', 'account_id', 'customer_id'],
   active_subscriptions: ['id', 'subscription_id', 'membership_id'],
@@ -47,10 +56,15 @@ const statusHints = ['status', 'state', 'subscription_status'];
 const activeStatusValues = ['active', 'trialing'];
 const successfulPaymentStatusValues = ['paid', 'completed', 'complete', 'succeeded', 'success', 'captured'];
 
-function normalized(value: string) { return value.trim().toLowerCase(); }
+function normalized(value: string) {
+  return value.trim().toLowerCase();
+}
 function indexScore(value: string, hints: string[]) {
   const name = normalized(value);
-  const index = hints.findIndex((hint) => name === hint || name.startsWith(`${hint}_`) || name.endsWith(`_${hint}`) || name.includes(`_${hint}_`));
+  const index = hints.findIndex(
+    (hint) =>
+      name === hint || name.startsWith(`${hint}_`) || name.endsWith(`_${hint}`) || name.includes(`_${hint}_`),
+  );
   return index < 0 ? 0 : Math.max(1, hints.length - index);
 }
 
@@ -63,18 +77,29 @@ function confidenceFor(score: number): DiscoveryConfidence {
 function candidateFor(metric: GuidedBusinessMetric, resource: DiscoveredResource, column: DiscoveredColumn) {
   const resourceScore = indexScore(resource.name, resourceHints[metric]);
   const namedValueScore = indexScore(column.name, valueHints[metric]);
-  const genericKeyScore = metric !== 'revenue' && resourceScore && (column.primaryKey || /(?:^|_)id$/.test(normalized(column.name))) ? 3 : 0;
+  const genericKeyScore =
+    metric !== 'revenue' && resourceScore && (column.primaryKey || /(?:^|_)id$/.test(normalized(column.name)))
+      ? 3
+      : 0;
   const valueScore = Math.max(namedValueScore, genericKeyScore);
   if (metric === 'revenue') {
-    if (!valueScore || (!resourceScore && !/(?:amount|total|revenue|price)/.test(normalized(column.name)))) return null;
+    if (!valueScore || (!resourceScore && !/(?:amount|total|revenue|price)/.test(normalized(column.name))))
+      return null;
   } else if (!resourceScore || !valueScore) return null;
-  const dateColumn = dateHints[metric].map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name).find(Boolean);
+  const dateColumn = dateHints[metric]
+    .map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name)
+    .find(Boolean);
   if (metric !== 'active_subscriptions' && !dateColumn) return null;
-  const filterColumn = metric === 'active_subscriptions'
-    ? statusHints.map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name).find(Boolean)
-    : (metric === 'revenue' || metric === 'orders')
-      ? statusHints.map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name).find(Boolean)
-      : undefined;
+  const filterColumn =
+    metric === 'active_subscriptions'
+      ? statusHints
+          .map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name)
+          .find(Boolean)
+      : metric === 'revenue' || metric === 'orders'
+        ? statusHints
+            .map((hint) => resource.columns.find((item) => normalized(item.name) === hint)?.name)
+            .find(Boolean)
+        : undefined;
   if (metric === 'active_subscriptions' && !filterColumn) return null;
   const score = resourceScore * 2 + valueScore * 2 + (dateColumn ? 3 : 0) + (filterColumn ? 3 : 0);
   const cents = metric === 'revenue' && /(?:_cents|_minor|_pennies)$/.test(normalized(column.name));
@@ -85,7 +110,13 @@ function candidateFor(metric: GuidedBusinessMetric, resource: DiscoveredResource
       resource: resource.name,
       valueColumn: column.name,
       ...(dateColumn ? { dateColumn } : {}),
-      ...(filterColumn ? { filterColumn, filterValues: metric === 'active_subscriptions' ? activeStatusValues : successfulPaymentStatusValues } : {}),
+      ...(filterColumn
+        ? {
+            filterColumn,
+            filterValues:
+              metric === 'active_subscriptions' ? activeStatusValues : successfulPaymentStatusValues,
+          }
+        : {}),
       ...(cents ? { scale: 0.01 } : {}),
       confidence: confidenceFor(score),
       reason: `${resource.name}.${column.name}`,
@@ -95,28 +126,43 @@ function candidateFor(metric: GuidedBusinessMetric, resource: DiscoveredResource
 
 export function suggestBusinessMetrics(resources: DiscoveredResource[]): GuidedMetricSuggestion[] {
   return guidedBusinessMetrics.map((metric) => {
-    const candidates = resources.flatMap((resource) => resource.columns.flatMap((column) => {
-      const candidate = candidateFor(metric, resource, column);
-      return candidate ? [candidate] : [];
-    })).sort((a, b) => b.score - a.score || a.mapping.reason.localeCompare(b.mapping.reason));
+    const candidates = resources
+      .flatMap((resource) =>
+        resource.columns.flatMap((column) => {
+          const candidate = candidateFor(metric, resource, column);
+          return candidate ? [candidate] : [];
+        }),
+      )
+      .sort((a, b) => b.score - a.score || a.mapping.reason.localeCompare(b.mapping.reason));
     const unique = new Map<string, GuidedMetricMapping>();
-    for (const candidate of candidates) if (!unique.has(candidate.mapping.reason)) unique.set(candidate.mapping.reason, candidate.mapping);
+    for (const candidate of candidates)
+      if (!unique.has(candidate.mapping.reason)) unique.set(candidate.mapping.reason, candidate.mapping);
     return { metric, options: [...unique.values()].slice(0, 8) };
   });
 }
 
 export function validateGuidedMappings(resources: DiscoveredResource[], mappings: GuidedMetricMapping[]) {
-  const suggestions = new Map(suggestBusinessMetrics(resources).map((suggestion) => [suggestion.metric, suggestion.options]));
+  const suggestions = new Map(
+    suggestBusinessMetrics(resources).map((suggestion) => [suggestion.metric, suggestion.options]),
+  );
   const seen = new Set<GuidedBusinessMetric>();
   return mappings.map((mapping) => {
-    if (!guidedBusinessMetrics.includes(mapping.metric) || seen.has(mapping.metric)) throw new Error('Each guided business metric may be mapped once.');
+    if (!guidedBusinessMetrics.includes(mapping.metric) || seen.has(mapping.metric))
+      throw new Error('Each guided business metric may be mapped once.');
     seen.add(mapping.metric);
-    const candidate = suggestions.get(mapping.metric)?.find((option) => option.resource === mapping.resource
-      && option.valueColumn === mapping.valueColumn
-      && option.dateColumn === mapping.dateColumn
-      && option.filterColumn === mapping.filterColumn);
+    const candidate = suggestions
+      .get(mapping.metric)
+      ?.find(
+        (option) =>
+          option.resource === mapping.resource &&
+          option.valueColumn === mapping.valueColumn &&
+          option.dateColumn === mapping.dateColumn &&
+          option.filterColumn === mapping.filterColumn,
+      );
     if (!candidate) {
-      throw new Error(`The selected field ${mapping.resource}.${mapping.valueColumn} is no longer available.`);
+      throw new Error(
+        `The selected field ${mapping.resource}.${mapping.valueColumn} is no longer available.`,
+      );
     }
     return candidate;
   });

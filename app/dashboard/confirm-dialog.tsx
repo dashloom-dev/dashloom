@@ -140,12 +140,7 @@ export function ConfirmDialog({
           >
             {localize(cancelLabel)}
           </button>
-          <button
-            className="confirm-dialog-confirm"
-            type="button"
-            disabled={pending}
-            onClick={onConfirm}
-          >
+          <button className="confirm-dialog-confirm" type="button" disabled={pending} onClick={onConfirm}>
             {localize(confirmLabel)}
           </button>
         </div>

@@ -9,7 +9,15 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const workspace = await getPrimaryWorkspace(session.user.id);
   if (!workspace) return NextResponse.json({ error: 'Workspace not found' }, { status: 404 });
-  if (!['owner', 'admin', 'member'].includes(workspace.role)) return NextResponse.json({ error: 'Member access required' }, { status: 403 });
-  try { const outcome = await syncBingWorkspace(workspace.id); return NextResponse.json({ ...outcome, calculated: await refreshCalculatedMetricsSafely(workspace.id) }); }
-  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Bing Webmaster synchronization failed' }, { status: 422 }); }
+  if (!['owner', 'admin', 'member'].includes(workspace.role))
+    return NextResponse.json({ error: 'Member access required' }, { status: 403 });
+  try {
+    const outcome = await syncBingWorkspace(workspace.id);
+    return NextResponse.json({ ...outcome, calculated: await refreshCalculatedMetricsSafely(workspace.id) });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Bing Webmaster synchronization failed' },
+      { status: 422 },
+    );
+  }
 }
