@@ -48,7 +48,7 @@
     "@cloudflare/vite-plugin": "1.53.1",
     "@cloudflare/workers-types": "5.20260825.1",
     "@tailwindcss/postcss": "4.2.1",
-    "@types/node": "22.19.19",
+    "@types/node": "26.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "@vitejs/plugin-react": "6.1.0",
