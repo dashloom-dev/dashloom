@@ -53,7 +53,13 @@ export async function loadDashboardData(
 type Window = { start: string; split: string; end: string };
 type Options = { scope?: SQL; bySource?: boolean; daily?: true | string; activeOnly?: boolean };
 
-function bucketQuery(workspaceId: string, window: Window, options: Options, after?: SQL) {
+function bucketQuery(
+  workspaceId: string,
+  window: Window,
+  options: Options,
+  currency: SQL<string>,
+  after?: SQL,
+) {
   const db = getDb();
   const p = metricPoints;
   const daily = options.daily === true ? sql`1=1` : options.daily ? eq(p.metric, options.daily) : sql`1=0`;
@@ -63,7 +69,7 @@ function bucketQuery(workspaceId: string, window: Window, options: Options, afte
       productId: p.productId,
       metric: p.metric,
       source: (options.bySource ? sql<string>`${p.source}` : sql<string>`''`).as('bucket_source'),
-      currency: dashboardCurrency(p.dimensionsJson).as('currency'),
+      currency: currency.as('currency'),
       bucket: bucket.as('bucket'),
       metricDate: p.metricDate,
       collectedAt: p.collectedAt,
@@ -86,6 +92,7 @@ function bucketQuery(workspaceId: string, window: Window, options: Options, afte
   // Match the cursor, ranking partition and GROUP BY exactly. All keys are non-null.
   const ranked = db
     .select({
+      id: base.id,
       productId: base.productId,
       metric: base.metric,
       source: base.source,
@@ -108,18 +115,20 @@ function bucketQuery(workspaceId: string, window: Window, options: Options, afte
     currency: ranked.currency,
     bucket: ranked.bucket,
   };
+  const groupKeys = Object.values(keys).map((key) => sql`${key}`);
   return db
     .select({
       ...keys,
       metricDate: sql<string>`max(${ranked.metricDate})`.as('latest_date'),
       collectedAt: sql<string>`max(${ranked.collectedAt})`.as('collected_at'),
+      latestId: sql<number>`max(case when ${ranked.rank}=1 then ${ranked.id} end)`.as('latest_id'),
       sum: sql<number>`sum(${ranked.value})`.as('total'),
       count: sql<number>`count(*)`.as('samples'),
       latestValue: sql<number>`max(case when ${ranked.rank}=1 then ${ranked.value} end)`.as('latest_value'),
     })
     .from(ranked)
-    .groupBy(...Object.values(keys))
-    .orderBy(...Object.values(keys));
+    .groupBy(...groupKeys)
+    .orderBy(...groupKeys);
 }
 
 type Bucket = Awaited<ReturnType<typeof bucketQuery>>[number];
@@ -131,6 +140,7 @@ function asPoint(row: Bucket) {
     count: Number(row.count),
     latestDate: row.metricDate,
     latestValue: Number(row.latestValue),
+    latestId: Number(row.latestId),
   };
   return {
     productId: row.productId,
@@ -147,10 +157,11 @@ function asPoint(row: Bucket) {
 
 async function loadBuckets(workspaceId: string, window: Window, options: Options) {
   const pageSize = 4096;
+  const currency = await dashboardCurrency(metricPoints.dimensionsJson);
   const points: ReturnType<typeof asPoint>[] = [];
   let after: SQL | undefined;
   for (;;) {
-    const rows = await bucketQuery(workspaceId, window, options, after).limit(pageSize);
+    const rows = await bucketQuery(workspaceId, window, options, currency, after).limit(pageSize);
     for (const row of rows) points.push(asPoint(row));
     if (rows.length < pageSize) return points;
     const last = rows[rows.length - 1];
@@ -184,9 +195,9 @@ export function loadHealthPoints(workspaceId: string) {
   );
 }
 
-export function loadGoalPoints(workspaceId: string, includeCatalog = false) {
+export async function loadGoalPoints(workspaceId: string, includeCatalog = false) {
   const start = dateOffset(-89);
-  return loadBuckets(
+  const points = await loadBuckets(
     workspaceId,
     { start, split: start, end: dateOffset(0) },
     {
@@ -208,5 +219,13 @@ export function loadGoalPoints(workspaceId: string, includeCatalog = false) {
               ),
           ),
     },
+  );
+  // Goal buckets are daily. Merge sources and currencies in snapshot order for unscoped goals.
+  return points.sort((a, b) =>
+    a.collectedAt < b.collectedAt
+      ? -1
+      : a.collectedAt > b.collectedAt
+        ? 1
+        : a.summary.latestId - b.summary.latestId,
   );
 }
