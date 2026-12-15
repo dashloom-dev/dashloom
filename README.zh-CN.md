@@ -1,328 +1,275 @@
 # Dashloom Community
 
-简体中文 · [English](README.md)
+[English](README.md) · 简体中文
 
-网址：https://dashloom.dev/zh
+[![最新版本](https://img.shields.io/github/v/release/dashloom-dev/dashloom?style=flat-square&color=136f58)](https://github.com/dashloom-dev/dashloom/releases/latest)
+[![持续集成](https://github.com/dashloom-dev/dashloom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dashloom-dev/dashloom/actions/workflows/ci.yml)
+[![MIT 许可证](https://img.shields.io/badge/license-MIT-136f58?style=flat-square)](LICENSE)
+[![Node.js 22.13 或更高版本](https://img.shields.io/badge/Node.js-22.13%2B-276749?style=flat-square)](package.json)
 
-Dashloom Community 是一个自托管的数据与 AI 工作台：把产品、收入、获客、搜索和运营数据放到一起，帮助团队判断下一步先做什么。
+**把多个产品的经营数据放进一个自己托管的后台。** 打开 Dashloom，可以一起看收入、流量、搜索表现和基础设施状态。发现某个指标变了，就沿着产品、来源和日期查下去。
 
-接入你已经在用的平台，同步真实指标，再向专业 Agent 提一个具体问题。Dashloom 会先计算可比较的指标，再调用你自己的 OpenAI 兼容模型；重要结论都能点回本次使用的数据。应用、数据库、凭证、定时任务和报告都留在你控制的基础设施中。
+[本地安装](#本地安装) · [用四行数据上手](#首次使用教程) · [产品功能](#产品功能) · [生产部署](#生产部署) · [延伸文档](#延伸文档) · [使用云服务](https://dashloom.dev/zh)
 
-想先在本地试用，可以直接看[本地安装](#本地安装)，然后完成[首次使用教程](#首次使用教程)。README 的其余部分用于说明功能、部署选择和生产配置。
+![社区版数据大盘展示 35,010 条观测记录、六项指标以及三个产品近 30 天的收入趋势和排行](docs/images/readme/dashboard-zh.png)
 
-![使用虚构数据的 Dashloom Community 总览](docs/images/readme/overview-zh.png)
+*所有截图均来自本地运行的 Community v0.7.2。产品、账号和业务指标均为演示数据。新建工作空间默认为空。*
 
-> 所有截图都使用虚构的产品、身份、域名和指标，并由 Community 版本的真实 UI 组件和样式渲染。
+## 从总收入看到单个产品的变化
 
-## 你能用它做什么
+图中三个产品近 30 天合计收入 **14,994.60 美元**，较前 30 天增长 9.7%，其中 Atlas Notes 贡献了 7,744 美元。把时间缩短到最近两个完整的 7 天，Folio Kit 的搜索点击却下降了 28.6%，收入也下降了 22.7%。[查看这两条变化](#追查一项变化)，就知道下一步可以从哪些数据入手。
 
-- 按产品隔离数据、目标、竞品、看板、行动和 Growth Mission。
-- 独立开发者、SaaS 收入、SEO 增长、基础设施运维和客户报告五类智能视图。
-- 支持截图输入、真实执行轨迹和可读证据推理摘要的 BYOK Agent 对话，以及 Executive Brief、模型对比、任务历史和可点回原始数据的引用。
-- 使用确定性周期比较发现变化的信号雷达；关联信号不会被表述为因果关系。
-- Google Analytics/Search Console、Bing Webmaster、支持自动识别字段的 Cloudflare D1 业务聚合、Stripe、Lemon Squeezy、Creem、Polar、Paddle、Cloudflare Workers/R2/Pages/Queues、GitHub、Vercel 和 Custom REST 连接器。
-- 手动导入、摄取 API Key、计算指标、定时同步和本地报告。
-- 部署级中英文界面选择，以及按任务分组的标签页工作流。
-- Connector/Agent Skill SDK、社区扩展审核、审计历史和可迁移数据导出。
+- **先看数据。** 看板、周期对比、目标进度和变化提醒都可以直接使用，无需模型密钥。
+- **自己决定向模型发送什么。** 指标、凭证和报告保存在自己的数据库里。使用 AI 报告时，Dashloom 会把问题和选定的数据发给你配置的 OpenAI 兼容服务，使用你自己的密钥。
+- **独立部署。** 社区版包含应用、数据库结构、连接器和定时任务，可以独立运行，无需 Dashloom Cloud 账号或订阅。
 
-Dashloom Community 是独立的开源产品，与私有 Dashloom Cloud 仓库不存在源码、Package、运行时、数据库、部署、Git 或构建依赖。
+### v0.7.2 更新
 
-## 先选择部署位置，再决定接入哪些数据
+数据大盘、图表和产品数据页会统计本期与上期符合条件的全部记录，超过 3 万条也能完整对比。D1 或 PostgreSQL 先在数据库中汇总，再由应用每页读取 4,096 个分组。界面的“本期数据点”仍按原始记录数统计。
 
-Dashloom Community 运行在你控制的基础设施中。先选择部署目标和应用数据库，登录后再按需要连接数据源。部署到 Cloudflare、Vercel 或 AWS，不代表 Dashloom 自动获得这些平台的数据权限；需要分析 Cloudflare、GitHub 或 Vercel 时，再单独配置限定范围的只读凭据。
+产品健康评分和目标进度也改为按完整周期计算。平均值保留各日样本权重。同一天有多条快照时，先看采集时间，时间相同再按记录 ID 取最新值。
 
-### 部署路径
-
-| 路径 | 应用运行时 | 应用数据库 |
-| --- | --- | --- |
-| Cloudflare 原生 | Vinext 运行于 Cloudflare Workers | 原生 Cloudflare D1 Binding |
-| Vercel | Next.js 运行于 Node.js | Cloudflare Remote D1 或 Supabase PostgreSQL |
-| AWS | Next.js 运行于 Node.js，包括 AWS Amplify Hosting | Cloudflare Remote D1 或 Supabase PostgreSQL |
-
-### 开源技术栈
-
-<p align="center">
-  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare%20Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Cloudflare D1" src="https://img.shields.io/badge/Cloudflare%20D1-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare%20R2-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white">
-  <img alt="AWS" src="https://img.shields.io/badge/AWS-232F3E?style=for-the-badge&logo=amazonwebservices&logoColor=white">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB">
-  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white">
-  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white">
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
-</p>
-
-| 分类 | 技术 | 在 Dashloom 中的作用 |
-| --- | --- | --- |
-| 部署 | Cloudflare Workers、Vercel、AWS | 承载 Community 应用 |
-| 存储 | Cloudflare D1、Supabase PostgreSQL | 保存认证、工作空间配置、标准化证据、Agent 状态、报告、计划和审计历史 |
-| 应用 | Next.js、React、Node.js | 提供服务端运行时和产品界面 |
-| 开发 | TypeScript、Tailwind CSS | 提供类型安全的应用代码和界面样式系统 |
-| 基础设施证据 | Cloudflare Workers、R2、Pages、Queues；GitHub；Vercel | 通过独立授权的只读连接器提供有界的运行时、存储、队列、仓库和部署指标 |
-
-数据源目录将业务与增长证据和**基础设施与交付**页签分开；后者包括 Cloudflare Workers、R2、Pages、Queues、GitHub 和 Vercel。同一个 Provider 可以既是部署目标，又是单独授权的证据源，但两种角色不会隐式共享凭据。
-
-配置方式见 [Cloudflare 部署指南](docs/deployment-cloudflare.zh-CN.md)及 [Vercel 和 AWS 部署指南](docs/deployment-next.zh-CN.md)。
-
-## 产品功能
-
-### 信号雷达先算变化，再交给 AI 解释
-
-Dashloom 只比较相同产品、来源、指标、币种和维度的数据，确认变化后再交给 Agent 解释。数据一起变化，不会被直接写成因果关系。
-
-![使用虚构数据的 Dashloom 信号雷达](docs/images/readme/signal-radar-zh.png)
-
-### 每个产品单独管理数据和后续工作
-
-每个产品都有自己的连接器映射、指标、目标、竞品、Agent 分析、行动、任务和定时计划。产品卡片会显示接入了什么，以及数据最近什么时候更新。
-
-![使用虚构数据的 Dashloom 产品组合](docs/images/readme/products-zh.png)
-
-### 部署级语言、聚焦任务的工作空间
-
-部署时通过 `DASHLOOM_DEFAULT_LOCALE` 选择 English 或简体中文。Community 整个部署使用同一种语言，不提供 Cloud 版本的语言路由或工作空间级切换。产品、数据源、Agent 分析与设置使用标签页组织长流程，但不会改变授权或数据边界。
-
-## 架构
-
-```text
-产品界面
-   │
-   ▼
-认证服务端路由 ──► 工作区与产品权限校验
-   │
-   ├──► Provider 适配器 ──► D1 或 Supabase PostgreSQL 标准化证据
-   ├──► 确定性指标、目标、健康度和信号雷达
-   └──► BYOK Agent 编排 ──► 带证据引用的发现与行动
-```
-
-- Better Auth 管理用户、Session、账号、验证和密码恢复。
-- 工作区拥有产品、连接器、标准化指标、报告、计划、摄取 Key 和审计事件。
-- Provider 和模型凭证在服务端加密，且不会进入可迁移导出。
-- 浏览器不会授予工作区访问权限、解密凭证或提供可信证据。
-
-完整边界和数据所有权说明见[架构文档](docs/architecture.zh-CN.md)。
-
-## 环境要求
-
-- Node.js 22.13 或更高版本
-- npm 10 或更高版本
-- Workers/D1 部署需要 Cloudflare 账号；PostgreSQL 路径需要 Node.js 托管平台和 Supabase
-
-> **数据库边界：** Community 使用独立的 Community 专属 Schema。请创建新的 D1 数据库或 Supabase 项目，不要让本仓库连接已有的 Dashloom Cloud 或预发布 Dashloom 数据库。
-- Wrangler 4.x，已包含在本仓库开发依赖中
-- 运行 Agent 时需要 OpenAI 兼容 Provider Key
+从 v0.7.1 升级无需迁移或回填数据，已保存的报告会保留原始快照。[本次发布说明](docs/releases/v0.7.2.md) · [全部版本](https://github.com/dashloom-dev/dashloom/releases)
 
 ## 本地安装
 
-### 1. 克隆并安装依赖
+准备 **Node.js 22.13+** 和 **npm 10+**。本地开发使用由 Wrangler 在本机运行的 D1，项目开发依赖已包含 Wrangler。
+
+### 1. 安装依赖
 
 ```bash
 git clone https://github.com/dashloom-dev/dashloom.git
 cd dashloom
-npm install
+npm ci
 ```
 
-CI 环境建议使用 `npm ci` 获得可复现安装。
+### 2. 配置本地登录
 
-### 2. 创建本地环境文件
-
-macOS 或 Linux：
+在仓库根目录新建 `.dev.vars`。将下面的命令**执行两次**，分别用两次生成的随机值替换配置中的两个占位符。
 
 ```bash
-cp .dev.vars.example .dev.vars
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
-
-Windows PowerShell：
-
-```powershell
-Copy-Item .dev.vars.example .dev.vars
-```
-
-生成两个相互独立的随机值，分别写入 `.dev.vars` 的 `BETTER_AUTH_SECRET` 与 `CREDENTIALS_ENCRYPTION_KEY`：
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-请执行两次。不要复用两个 Secret，不要提交 `.dev.vars`，也不要把 Provider Key 写入 `NEXT_PUBLIC_*` 变量。
-
-最低本地配置：
 
 ```dotenv
-BETTER_AUTH_SECRET=replace-with-a-random-value-at-least-32-characters
+BETTER_AUTH_SECRET=replace-with-first-generated-value
+CREDENTIALS_ENCRYPTION_KEY=replace-with-second-generated-value
 BETTER_AUTH_URL=http://localhost:3000
-CREDENTIALS_ENCRYPTION_KEY=replace-with-a-different-random-value
 AUTH_REQUIRE_EMAIL_VERIFICATION=false
+DASHLOOM_DEFAULT_LOCALE=zh-CN
 ```
 
-首次本地运行不要求配置 Google OAuth、事务邮件和报告 Cron。完整变量名见 [.dev.vars.example](.dev.vars.example)。
+社区版使用部署级语言设置，英文界面请改成 `DASHLOOM_DEFAULT_LOCALE=en`。Google 登录、邮件和定时任务等可选配置见 [.dev.vars.example](.dev.vars.example)。不要把 `.dev.vars` 提交到 Git。
 
-### 3. 初始化本地 D1
+### 3. 初始化 D1 并启动应用
 
 ```bash
 npm run db:migrate:local
 npm run db:status:local
-```
-
-Wrangler 会把本地数据库保存在已忽略的 `.wrangler/` 目录中。这两个命令不会访问远程 D1。
-
-### 4. 启动 Dashloom
-
-```bash
 npm run dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)，创建第一个本地账号，Dashloom 会为它创建隔离的 Community 工作区。
+打开 [localhost:3000](http://localhost:3000) 注册账号，系统会自动创建工作空间。本地命令使用 `wrangler.jsonc` 里的 `dashloom-d1`，数据保存在 `.wrangler/` 目录。
 
 ## 首次使用教程
 
-### 第一步：添加产品
+先用四行订单数据验证周期对比，整个过程无需连接外部服务。
 
-进入**产品**，填写产品名称、公开域名和分类。产品是连接器映射、证据、看板、Agent 对话、目标和周期任务的隔离边界。
+1. 打开 **产品 → 添加产品**，新建一个名为 `Orders Demo` 的测试产品。
+2. 在终端运行以下命令。它会按当天的 UTC 日期生成四行数据。
 
-### 第二步：接入并同步数据
+   ```bash
+   node -e "for (const [days, orders] of [[9,38],[8,42],[2,48],[1,52]]) console.log(new Date(Date.now()-days*86400000).toISOString().slice(0,10)+',orders,'+orders)"
+   ```
 
-进入**数据源**，选择一种方式：
+3. 进入 **数据 → 数据源 → 自定义与计算 → 开放导入**。选择 `Orders Demo`，来源保留默认的“自定义”，粘贴四行输出，不加表头，然后点击 **导入指标**。
+4. 打开 **数据 → 图表**，选择 `Orders Demo`、`Orders` 和 **7 天**，点击 **应用筛选**。
 
-- 使用最小权限凭证连接 Google Analytics/Search Console、Bing Webmaster 或受支持的收入 Provider；
-- 在**基础设施与交付**中使用独立只读凭据连接 Cloudflare Workers、R2、Pages、Queues、GitHub 或 Vercel；
-- 配置只读的 D1 聚合查询；
-- 手动导入标准化指标；
-- 为 TypeScript SDK 或 Connector Worker 创建限定范围的摄取 Key；
-- 连接符合聚合指标校验协议的 Custom REST 接口。
+预期结果是 **本期 100 单，比上一周期增长 25%**。本期两天的订单分别是 48 和 52，上期分别是 38 和 42。如果结果不一致，先核对产品和时间窗口。
 
-同步后回到产品卡片，确认出现数据点数量和最近数据日期。只保存连接还不算完成，首次同步必须真正写入指标。Dashloom 不会向真实工作区混入演示数据。
+## 产品功能
 
-### 第三步：连接模型
+### 在相同日期范围内比较产品
 
-进入**设置**，添加 OpenAI 兼容的 BYOK Provider 并选择模型。模型凭证写入所选应用数据库前会使用 `CREDENTIALS_ENCRYPTION_KEY` 加密。
+进入 **数据 → 图表** 查看每日变化。选中单个产品后，还可以按来源对比。美元和欧元收入在筛选器中分开显示。下图三个产品近 **28 天**的收入合计约为 **14,090 美元**，首页大盘采用的是 30 天窗口。
 
-Community 的 Agent 只使用 BYOK，不需要 Dashloom 托管模型额度或订阅。
+![图表页按美元筛选，分别显示 Atlas Notes、Folio Kit 和 Tideboard 近 28 天的收入曲线](docs/images/readme/charts-zh.png)
 
-### 第四步：问一个能直接做决定的问题
+| 页面 | 时间范围 | 适合查看 |
+| --- | --- | --- |
+| 总览 | 30 天 | 最新数据日、原始记录数和主要指标 |
+| 数据大盘 | 7、30、90 天 | 截至最新数据日的产品排行与趋势 |
+| 按产品查看、图表 | 7、28、90 天 | 截至今天的每日数值、各产品或各来源的差异 |
+| 明显变化 | 两个完整的 7 天 | 排除今天尚未结束的部分数据后，再比较变化 |
 
-进入 **Dashloom Agent**，选择专家类型和产品范围，然后提出类似问题：
+<details>
+<summary>查看工作空间总览与预设视图</summary>
 
-```text
-根据最近 7 天的数据，最应该先处理什么？每项建议分别由哪些数据支持？
-```
+![工作空间总览展示三个活跃产品、最新数据日和六项指标的环比](docs/images/readme/overview-zh.png)
 
-每次 Agent 运行都会保存本次回答使用的数据快照。重要结论必须引用快照内的数据，并说明缺失或截断的范围。
+预设视图包括独立开发者、SaaS 收入、SEO 增长、基础设施运维和 Agency 客户。进入 **设置 → 界面与视图** 保存产品范围和常用指标。总览会沿用“独立开发者”的默认视图。[数据大盘配置指南](docs/dashboard-views.zh-CN.md)
 
-### 第五步：建立持续运营循环
+</details>
 
-- 使用**信号雷达**检查确定性风险和机会。
-- 把有效发现加入 **Agent 行动**并衡量结果。
-- 把可重复的改进工作升级为**增长任务**。
-- 创建本地报告和数据同步计划。
-- 在 Cloudflare 上保持 Worker Cron 启用；使用 Node.js 托管平台时，由平台调度器调用受保护的维护与报告接口。
+### 追查一项变化
 
-## 环境变量参考
+打开 **AI 报告 → 明显变化**，信号雷达会先计算两个完整周期的差异。示例中，Folio Kit 的搜索点击从 946 降到 675，Stripe 收入从 1,040.80 美元降到 804.33 美元。两者同时下降，还不能确定原因。可以先找出点击流失最多的落地页，再检查这些页面带来的付费转化是否也减少了。
+
+![Folio Kit 的两条变化记录，搜索点击下降 28.6%，Stripe 收入下降 22.7%](docs/images/readme/signal-radar-zh.png)
+
+需要生成报告时，先在 **设置 → 模型设置** 中添加自己的服务，再到 **AI 报告 → 生成报告** 选择产品和分析师。例如，可以请它回答下面的问题。
+
+> Folio Kit 哪些页面损失的搜索点击最多？请列出对应日期和指标。如果要判断收入下滑是否与这些页面有关，还缺哪些数据？
+
+Agent 最多可对已导入的搜索词和页面明细进行两轮只读查询，流式返回答案并保存当次数据快照。核对引用后，可以把结论转为[待办任务](docs/agent-action-center.zh-CN.md)，再[跟进结果](docs/agent-growth-missions.zh-CN.md)。
+
+### 接入自己的数据
+
+为每个应用或客户创建一个产品。进入 **数据 → 数据源**，授权并绑定对应资源，执行一次同步。回到 **产品 → 全部产品**，核对最新数据日期以及已存储的数据点数。
+
+| 数据类型 | 支持的来源 |
+| --- | --- |
+| 流量和搜索 | [Google Analytics 与 Search Console](docs/google-cloud-setup.zh-CN.md)、[Bing Webmaster](docs/bing-webmaster-setup.zh-CN.md) |
+| 收入 | [Stripe](docs/stripe-revenue-setup.zh-CN.md)、[Lemon Squeezy](docs/lemon-squeezy-setup.zh-CN.md)、[Creem](docs/creem-setup.zh-CN.md)、[Polar](docs/polar-setup.zh-CN.md)、[Paddle](docs/paddle-setup.zh-CN.md) |
+| 基础设施与交付 | Cloudflare Workers/R2/Pages/Queues、[GitHub](docs/github-setup.zh-CN.md)、[Vercel](docs/vercel-setup.zh-CN.md) |
+| 业务指标 | [D1 只读查询](docs/d1-business-metrics.zh-CN.md)、[自定义 REST](docs/custom-rest-setup.zh-CN.md)、[计算指标](docs/calculated-metrics.zh-CN.md)、手动导入和 [TypeScript SDK](sdk/typescript/README.md) |
+
+<details>
+<summary>查看数据源目录与每个产品的数据覆盖情况</summary>
+
+![数据源按用途分组，展示接入指南和连接状态](docs/images/readme/sources-zh.png)
+
+![产品列表和覆盖情况卡片，按产品列出已连接来源、已存储记录及最新数据日期](docs/images/readme/products-zh.png)
+
+</details>
+
+## 生产部署
+
+首次部署请创建独立的社区版数据库，与 Dashloom Cloud 和预发布数据库分开。托管应用和读取平台指标需要分别授权。要分析某个平台的数据，请单独配置对应的连接器。
+
+| 部署指南 | 运行环境 | 应用数据库 |
+| --- | --- | --- |
+| [Cloudflare Workers](docs/deployment-cloudflare.zh-CN.md) | Vinext | 名为 `DB` 的原生 D1 绑定 |
+| [Vercel 或 AWS](docs/deployment-next.zh-CN.md) | Node.js 上的 Next.js | Remote D1 或 [Supabase PostgreSQL](docs/supabase-setup.zh-CN.md) |
+
+如果已自定义 D1 库名，请保留原有 `database_name`。Cloudflare Worker 每 15 分钟触发一次定时任务。在 Node.js 上，需要配置调度器调用受保护的维护与报告接口。新部署接入流量前，请在目标数据库上确认迁移结果。
+
+[自动同步](docs/automatic-sync-and-retention.zh-CN.md) · [定时报告](docs/automated-reports.zh-CN.md) · [备份与恢复](docs/backup-and-recovery.zh-CN.md)
+
+<details>
+<summary>查看 Workers、Remote D1 和 Supabase 的环境变量</summary>
 
 | 变量 | 是否必需 | 用途 |
 | --- | --- | --- |
 | `BETTER_AUTH_SECRET` | 是 | 签名认证状态，至少 32 个字符。 |
 | `BETTER_AUTH_URL` | 是 | Better Auth 使用的应用标准 Origin。 |
 | `CREDENTIALS_ENCRYPTION_KEY` | 是 | 在服务端加密连接器和 BYOK 凭证。 |
-| `REPORT_CRON_SECRET` | 建议 | 保护手动 Cron 路由，必须使用独立随机值。 |
+| `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | 可选 | 逗号分隔的旧加密密钥（每个至少 32 个字符），用于零停机轮换凭证加密密钥。 |
+| `REPORT_CRON_SECRET` | 建议 | 通过恒定时间 Bearer 校验保护手动 Cron 路由，必须使用独立随机值。 |
+| `OPENAI_MODEL_ENDPOINT_HOSTS` | 可选 | 逗号分隔的主机名列表，除自动识别 `/*-openai` 路径外，额外将这些主机视为模型专用 OpenAI 兼容端点。 |
 | `GOOGLE_OAUTH_CLIENT_ID` | 使用 Google 时 | Google Web Application OAuth Client ID。 |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | 使用 Google 时 | Google OAuth Client Secret。 |
 | `AUTH_EMAIL_WEBHOOK_URL` | 使用邮件时 | 发送验证及密码重置邮件的 HTTPS 接口。 |
 | `AUTH_EMAIL_WEBHOOK_SECRET` | 使用邮件时 | 发送给邮件中继的认证 Secret。 |
 | `AUTH_REQUIRE_EMAIL_VERIFICATION` | 可选 | 生产邮件配置完成后设为 `true`。 |
-| `DASHLOOM_DEFAULT_LOCALE` | 可选 | 登录、找回邮件、导航和产品页面使用的部署级语言。可设为 `en`（默认）或 `zh-CN`；Community 不提供应用内语言切换。 |
-| `NEXT_PUBLIC_APP_URL` | 可选 | 公开且非 Secret 的 Origin 覆盖，配置在 `.env`。 |
+| `DASHLOOM_DEFAULT_LOCALE` | 可选 | 登录、找回邮件、导航和产品页面使用的部署级语言。可设为 `en`（默认）或 `zh-CN`。Community 不提供应用内语言切换。 |
 | `DASHLOOM_DATABASE` | Node.js 部署 | 在构建和运行时选择 `d1` 或 `supabase`。 |
 | `CLOUDFLARE_ACCOUNT_ID` | Node.js + D1 | 应用 D1 数据库所属的 Cloudflare Account。 |
 | `CLOUDFLARE_D1_DATABASE_ID` | Node.js + D1 | 目标应用 D1 数据库的 UUID。 |
 | `CLOUDFLARE_D1_API_TOKEN` | Node.js + D1 | 参数化 Remote D1 适配器使用的专用服务端 Token。 |
 | `SUPABASE_DATABASE_URL` | Supabase 存储 | 仅服务端使用的 PostgreSQL 直连或 Transaction Pooler 地址。 |
 | `SUPABASE_DATABASE_POOL_SIZE` | 可选 | 每个实例的 PostgreSQL 连接上限，范围 1–20，默认 5。 |
-| `SUPABASE_DATABASE_SSL` | 可选 | 默认保持 TLS；仅可信本地或自托管 PostgreSQL 环境可设为 `disable`。 |
+| `SUPABASE_DATABASE_SSL` | 可选 | 默认保持 TLS。仅可信本地或自托管 PostgreSQL 环境可设为 `disable`。 |
 
 连接器和模型 Key 通过认证后的产品表单录入。不要把它们写入公开环境变量或提交到仓库。
 
-## 部署到 Cloudflare
+</details>
 
-完整的数据库创建、语言选择、Secret、远程 Migration 核验、发布、回滚和故障处理步骤见 [Cloudflare 部署指南](docs/deployment-cloudflare.zh-CN.md)。
+<details>
+<summary>查看系统架构、数据归属和定时任务</summary>
 
-1. 创建 D1 数据库，并替换 `wrangler.jsonc` 中的占位数据库名称与 ID；同时在 `vars` 中把 `DASHLOOM_DEFAULT_LOCALE` 设为 `en` 或 `zh-CN`。
-2. 使用 `npx wrangler secret put <NAME>` 配置生产 Secret；不要把本地 Secret 写入源码。
-3. 把迁移应用到目标远程数据库：
+```text
+产品界面
+   │
+   ▼
+认证服务端路由 ──► 工作区、产品权限与 SSRF 校验
+   │
+   ├──► Provider 适配器 ──► D1 或 Supabase PostgreSQL 标准化证据
+   ├──► 数据库侧 SQL 窗口/CTE 汇总 ──► 确定性指标、目标、健康度与信号雷达
+   ├──► BYOK Agent 编排（含受控 inspect_breakdown） ──► 带证据引用的发现与行动
+   └──► 相互隔离的定时任务（reports、sync、action_outcomes、growth_missions）
+```
 
-   ```bash
-   npx wrangler d1 migrations apply <你的数据库名称> --remote
-   npx wrangler d1 migrations list <你的数据库名称> --remote
-   ```
+- 应用使用 TypeScript、React、Tailwind CSS 和 Drizzle ORM。Better Auth 管理会话、验证和密码恢复。
+- 工作区拥有产品、连接器、标准化指标、报告、计划、摄取 Key 和审计事件。
+- Provider 和模型凭证在服务端加密（支持通过 `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` 零停机轮换密钥），且不会进入可迁移导出。
+- 周期指标汇总（`sum`、`average`、`latest`）直接在 D1 或 Supabase PostgreSQL 查询侧完成，所有外部连接器与 AI 请求均经过标准化 SSRF 防护校验。
+- 服务器在返回数据之前核对工作空间成员资格和产品范围。
 
-4. 确认没有待执行迁移，并在该数据库中核验受影响的表。
-5. 验证并部署：
+完整边界和数据所有权说明见[架构文档](docs/architecture.zh-CN.md)。
 
-   ```bash
-   npm run build
-   npx wrangler deploy --dry-run
-   npx wrangler deploy
-   ```
+</details>
 
-6. 在部署域名测试认证、产品隔离、连接器、BYOK 分析、定时任务、导出和恢复流程。
+<details>
+<summary>排查登录、数据源和报告问题</summary>
 
-仓库中存在 migration 文件不代表生产迁移已经完成。只有目标远程 D1 已应用迁移、没有待执行迁移并完成 Schema 核验后，生产数据库变更才算完成。
+| 问题 | 建议检查 |
+| --- | --- |
+| 找不到 `DB` Binding | 确认 `wrangler.jsonc` 中的 D1 Binding 名为 `DB`，然后重启开发服务。 |
+| 认证配置错误 | 确认 `BETTER_AUTH_SECRET` 至少 32 个字符，且 `BETTER_AUTH_URL` 与当前 Origin 一致。 |
+| 无法保存 Provider 凭证或密钥轮换后解密失败 | 配置至少 32 字符且独立的 `CREDENTIALS_ENCRYPTION_KEY`。执行无停机密钥轮换时，在 `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` 中保留旧密钥。 |
+| OpenAI 兼容端点探测失败 | 路径符合 `/*-openai` 规则的端点会自动识别。若自定义模型专用端点需要按单模型端点模式处理，可在 `OPENAI_MODEL_ENDPOINT_HOSTS` 中加入对应主机名。 |
+| Agent 未就绪 | 连接 BYOK 模型，并确认当前产品有与该专家匹配的近期指标。 |
+| 信号雷达为空 | 至少采集两个可比较周期。变化幅度未超过阈值时，列表可能为空。 |
+| Node.js 上的 Remote D1 不可用 | 确认 Account ID、数据库 UUID 和专用 API Token 属于同一个目标数据库。 |
+| Supabase 无法连接 | 确保连接 URL 只存在于服务端。Serverless 平台优先使用 Transaction Pooler，并核对每实例连接池上限。 |
+| 定时任务没有运行 | 确认 Worker Cron 已部署，或配置 Node.js 平台调度器调用受保护的维护与报告接口。 |
 
-## 部署到 Vercel 或 AWS
+</details>
 
-Node.js 运行时支持两套完整存储路径：通过 Cloudflare 鉴权 HTTP API 使用 Remote D1，或通过连接池适配器使用 Supabase PostgreSQL。Supabase 路径以同一套 38 表应用模型保存认证、工作空间配置、标准化证据、Agent 状态、报告、计划和审计历史。
+## 延伸文档
 
-构建前，在 Vercel 或 AWS 环境中设置 `DASHLOOM_DEFAULT_LOCALE=en` 或 `DASHLOOM_DEFAULT_LOCALE=zh-CN`。该变量控制整个 Community 部署的登录、邮件、导航和产品页面语言。
+| 任务 | 指南 |
+| --- | --- |
+| 配置工作空间 | [首次同步](docs/first-value-path.zh-CN.md) · [数据覆盖](docs/product-data-coverage.zh-CN.md) · [产品目标](docs/product-goals.zh-CN.md) · [团队与数据导出](docs/teams-and-data-control.zh-CN.md) |
+| 核对分析报告 | [Agent 对话](docs/agent-conversations.zh-CN.md) · [受控查询](docs/agent-investigation.zh-CN.md) · [信号雷达](docs/agent-signal-radar.zh-CN.md) · [管理简报](docs/agent-executive-briefs.zh-CN.md) · [运行记录](docs/agent-task-center.zh-CN.md) |
+| 管理数据接入 | [连接器账号](docs/connector-account-lifecycle.zh-CN.md) · [Connector Worker](examples/cloudflare-connector-worker/README.zh-CN.md) · [全部接入指南](docs/) |
+| 开发扩展 | [连接器 SDK](docs/connector-sdk.zh-CN.md) · [Agent Skill SDK](docs/agent-skill-sdk.zh-CN.md) · [社区审核](docs/community-extension-submissions.zh-CN.md) · [参与贡献](CONTRIBUTING.md) |
 
-后端选择、构建命令、调度器接入、连接池、Migration 与核验方式见 [Vercel 和 AWS 部署指南](docs/deployment-next.zh-CN.md)。构建成功不代表远程数据库已经完成迁移。
+Agent 对话支持一次上传最多四张 PNG、JPEG 或 WebP 截图。还可以在[模型质量评估](docs/agent-quality-lab.zh-CN.md)里，用同一份数据比较不同模型的分析结果。
 
 ## 完整验证
 
+GitHub Actions 在 Node.js 24 上执行完整检查，在 Node.js 22 上运行兼容性测试。Node.js 22 任务还会启动 PostgreSQL 15，实测 Supabase 查询。
+
+<details>
+<summary>查看本地检查与构建命令</summary>
+
 ```bash
+npm run format:check
 npm run typecheck
 npm run typecheck:supabase
 npm run lint
 npm test
-npm run build
-npm run build:supabase
+npm run eval:agent
 npm run validate:extensions
 npm run validate:connector-worker
-npm run eval:agent
+npm run build
+npm run build:supabase
 ```
 
-## 常见问题
+CI 还会通过 `npm run db:generate` 与 `npm run db:generate:supabase` 检查已提交的 Drizzle 迁移文件是否一致。
 
-- **找不到 `DB` Binding：**确认 `wrangler.jsonc` 中的 D1 Binding 名为 `DB`，然后重启开发服务。
-- **认证配置错误：**确认 `BETTER_AUTH_SECRET` 至少 32 个字符，且 `BETTER_AUTH_URL` 与当前 Origin 一致。
-- **无法保存 Provider 凭证：**配置至少 32 字符且独立的 `CREDENTIALS_ENCRYPTION_KEY`。
-- **Agent 未就绪：**连接 BYOK 模型，并确认当前产品有与该专家匹配的近期指标。
-- **信号雷达为空：**至少采集两个可比较周期；未超过阈值时 Dashloom 不会伪造信号。
-- **Node.js 上的 Remote D1 不可用：**确认 Account ID、数据库 UUID 和专用 API Token 属于同一个目标数据库。
-- **Supabase 无法连接：**确保连接 URL 只存在于服务端；Serverless 平台优先使用 Transaction Pooler，并核对每实例连接池上限。
-- **定时任务没有运行：**确认 Worker Cron 已部署，或配置 Node.js 平台调度器调用受保护的维护与报告接口。
-
-## 延伸文档
-
-- [架构与安全边界](docs/architecture.zh-CN.md)
-- [Cloudflare 部署](docs/deployment-cloudflare.zh-CN.md)
-- [Vercel 和 AWS 部署](docs/deployment-next.zh-CN.md)
-- [备份与恢复](docs/backup-and-recovery.zh-CN.md)
-- [首次价值路径](docs/first-value-path.zh-CN.md)
-- [连接器账号生命周期](docs/connector-account-lifecycle.zh-CN.md)
-- [Bing Webmaster 接入](docs/bing-webmaster-setup.zh-CN.md)
-- [自动同步](docs/automatic-sync-and-retention.zh-CN.md)
-- [自动报告](docs/automated-reports.zh-CN.md)
-- [Agent Executive Brief](docs/agent-executive-briefs.zh-CN.md)
-- [Agent 任务中心](docs/agent-task-center.zh-CN.md)
-- [团队与可迁移数据](docs/teams-and-data-control.zh-CN.md)
-- 其他连接器文档位于 [`docs/`](docs/) 目录。
+</details>
 
 ## 安全建议
 
-始终使用最小权限 Provider 凭证；泄露后立即轮换 Secret；确保 OAuth Callback 使用已配置 Origin；执行 Agent 建议前检查其引用证据。不要在导入指标中包含凭证、个人数据或无边界的原始事件载荷。
+- 始终使用最小权限 Provider 凭证，利用 `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` 实施零停机密钥轮换，切勿将凭证写入 `NEXT_PUBLIC_*` 或可迁移导出。
+- 外部连接器与 BYOK 模型请求内置 SSRF 防护，会拦截内网及保留 IPv4、IPv4 映射 IPv6、NAT64、ULA、链路本地和私网 DNS 目标，并在发起 BYOK 请求前再次校验 Base URL。
+- 定时 Cron 接口采用恒定时间 SHA-256 Bearer 校验，Google OAuth 回调强制校验当前会话用户与 State 归属一致，D1 只读查询禁止执行 `WITH RECURSIVE` CTE。
+- 确保 OAuth Callback 使用已配置 Origin。执行 Agent 建议前核对引用证据，不要在导入指标中包含凭证、个人数据或无边界的原始事件载荷。
+
+[私下报告安全问题](SECURITY.md)
 
 ## 许可证
 
