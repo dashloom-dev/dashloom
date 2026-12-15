@@ -6268,6 +6268,7 @@
   color:var(--theme-danger-text)!important
 }
 .data-canvas {
+  color: var(--theme-text-subtle);
   width:100%;
   display:block
 }

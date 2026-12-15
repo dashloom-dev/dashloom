@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { Activity, ArrowRight, Bot, CircleAlert, CircleCheckBig, RadioTower, Sparkles } from 'lucide-react';
 import { buildEvidence } from '@/lib/agent';
 import { agentDefinitions, type AgentPreset } from '@/lib/agent-catalog';
@@ -30,10 +31,10 @@ export default async function AgentRadarPage() {
   const workspace = await getPrimaryWorkspace(user.id);
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>Workspace setup needs attention</h1>
         <p>No active workspace is available.</p>
-      </div>
+      </DashboardPage>
     );
   const [evidence, readiness, providers] = await Promise.all([
     buildEvidence(workspace.id, 'portfolio_analyst', 'weekly'),
@@ -65,7 +66,7 @@ export default async function AgentRadarPage() {
   };
 
   return (
-    <div className="app-page radar-page">
+    <DashboardPage className="app-page radar-page">
       <header className="app-page-head">
         <div>
           <span>NOTABLE CHANGES</span>
@@ -245,6 +246,6 @@ export default async function AgentRadarPage() {
           </a>
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }

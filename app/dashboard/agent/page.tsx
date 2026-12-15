@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
@@ -582,7 +583,7 @@ export default async function AgentPage({
     </section>
   );
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? 'AI 报告' : 'AI REPORTS'}</span>
@@ -635,6 +636,6 @@ export default async function AgentPage({
           },
         ]}
       />
-    </div>
+    </DashboardPage>
   );
 }

@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import Link from 'next/link';
 import {
   ArrowDownRight,
@@ -41,9 +42,9 @@ export default async function DataOverviewPage({
   const zh = getDeploymentLocale() === 'zh';
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>{zh ? '工作空间不可用' : 'Workspace unavailable'}</h1>
-      </div>
+      </DashboardPage>
     );
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
   const { products, points } = await loadDashboardData(workspace.id, range * 2);
@@ -86,7 +87,7 @@ export default async function DataOverviewPage({
       .sort()
       .at(-1) || null;
   return (
-    <div className="app-page data-overview-page">
+    <DashboardPage className="app-page data-overview-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '按产品查看' : 'BY PRODUCT'}</span>
@@ -246,7 +247,7 @@ export default async function DataOverviewPage({
             : `Showing the last ${range} days. Monetary values preserve their source currency and are not combined across currencies.`}
         </p>
       )}
-    </div>
+    </DashboardPage>
   );
 }
 

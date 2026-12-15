@@ -1,5 +1,7 @@
 'use client';
 
+import { storedDate, useLocalDates } from '@/app/use-local-dates';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -30,6 +32,7 @@ const errorLabels: Record<string, string> = {
 
 export function ScheduleList({ schedules, canManage }: { schedules: Schedule[]; canManage: boolean }) {
   const router = useRouter();
+  const { dateTime } = useLocalDates();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Schedule | null>(null);
@@ -87,10 +90,10 @@ export function ScheduleList({ schedules, canManage }: { schedules: Schedule[]; 
                   ? `Executive Brief · ${specialistCount} specialists · `
                   : 'Specialist report · '}
                 {schedule.enabled
-                  ? `${schedule.activeOccurrenceAt ? 'Retry' : 'Next'}: ${new Date(schedule.nextRunAt).toLocaleString('en-US', { timeZone: schedule.timezone })}`
+                  ? `${schedule.activeOccurrenceAt ? 'Retry' : 'Next'}: ${storedDate(schedule.nextRunAt).toLocaleString('en-US', { timeZone: schedule.timezone })}`
                   : 'Paused'}{' '}
                 · {schedule.timezone}
-                {schedule.lastRunAt ? ` · last attempt ${new Date(schedule.lastRunAt).toLocaleString()}` : ''}
+                {schedule.lastRunAt ? ` · last attempt ${dateTime(schedule.lastRunAt)}` : ''}
               </small>
               {schedule.lastStatus === 'error' && (
                 <em>

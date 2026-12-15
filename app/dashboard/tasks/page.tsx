@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { agentConversations, agentProfiles, aiProviderAccounts, analysisRuns, products } from '@/db/schema';
@@ -13,10 +14,10 @@ export default async function AgentTasksPage() {
   const workspace = await getPrimaryWorkspace(user.id);
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>Workspace required</h1>
         <p>Create or join a workspace before viewing Agent tasks.</p>
-      </div>
+      </DashboardPage>
     );
 
   const [runs, profiles, conversations, productRows, providers] = await Promise.all([
@@ -52,7 +53,7 @@ export default async function AgentTasksPage() {
   const byokReady = providers.some((provider) => provider.status === 'connected');
 
   return (
-    <div className="app-page agent-task-center">
+    <DashboardPage className="app-page agent-task-center">
       <header className="app-page-head">
         <div>
           <span>REPORT RUNS</span>
@@ -169,6 +170,6 @@ export default async function AgentTasksPage() {
           </div>
         )}
       </section>
-    </div>
+    </DashboardPage>
   );
 }

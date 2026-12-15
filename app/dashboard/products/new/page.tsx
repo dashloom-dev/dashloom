@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import Link from 'next/link';
 import { ArrowRight, Boxes, Cable, Target } from 'lucide-react';
 import { requireServerSession } from '@/lib/session';
@@ -11,7 +12,7 @@ export default async function AddProductPage() {
   const canManage = Boolean(workspace && ['owner', 'admin'].includes(workspace.role));
   const zh = getDeploymentLocale() === 'zh';
   return (
-    <div className="app-page product-focused-page">
+    <DashboardPage className="app-page product-focused-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '新产品' : 'NEW PRODUCT'}</span>
@@ -75,6 +76,6 @@ export default async function AddProductPage() {
           </Link>
         </article>
       </section>
-    </div>
+    </DashboardPage>
   );
 }

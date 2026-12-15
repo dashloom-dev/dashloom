@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db';
@@ -145,10 +146,10 @@ export default async function AnalysisAuditPage({ params }: { params: Promise<{ 
     findings = run.findingsJson ? (JSON.parse(run.findingsJson) as Findings) : null;
   } catch {
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>Evidence unavailable</h1>
         <p>This run contains an invalid historical snapshot.</p>
-      </div>
+      </DashboardPage>
     );
   }
   const references = new Set(findings?.findings.flatMap((finding) => finding.evidenceRefs || []) || []);
@@ -173,7 +174,7 @@ export default async function AnalysisAuditPage({ params }: { params: Promise<{ 
     images.length;
 
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>ANALYSIS AUDIT</span>
@@ -384,7 +385,7 @@ export default async function AnalysisAuditPage({ params }: { params: Promise<{ 
             .join(', ')}
         </p>
       ) : null}
-    </div>
+    </DashboardPage>
   );
 }
 

@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
@@ -74,7 +75,7 @@ export default async function AgentActionsPage({
   );
   const canUpdate = ['owner', 'admin', 'member'].includes(workspace.role);
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>OPEN TASKS</span>
@@ -216,6 +217,6 @@ export default async function AgentActionsPage({
           </div>
         )}
       </section>
-    </div>
+    </DashboardPage>
   );
 }

@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, desc, eq, gte, lte, max, notInArray } from 'drizzle-orm';
 import Link from 'next/link';
 import {
@@ -37,7 +38,14 @@ import { DataChart } from '../../data-chart';
 
 type DashboardLocale = 'en' | 'zh';
 type SearchQuery = { view?: string; range?: string; metric?: string };
-const chartColors = ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b', '#ff8177', '#62c9d8'];
+const chartColors = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+];
 
 export async function DataDashboardPage({
   params,
@@ -56,10 +64,10 @@ export async function DataDashboardPage({
   const zh = locale === 'zh';
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>{zh ? '工作区不可用' : 'Workspace unavailable'}</h1>
         <p>{zh ? '无法加载当前工作区。' : 'The selected workspace could not be loaded.'}</p>
-      </div>
+      </DashboardPage>
     );
 
   const range = [7, 30, 90].includes(Number(query.range)) ? Number(query.range) : 30;
@@ -180,7 +188,7 @@ export async function DataDashboardPage({
       : `All ${activeProducts.length} products`;
 
   return (
-    <div className="app-page data-dashboard-page">
+    <DashboardPage className="app-page data-dashboard-page">
       <header className="app-page-head data-dashboard-head">
         <div>
           <span>
@@ -393,7 +401,7 @@ export async function DataDashboardPage({
           </footer>
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }
 

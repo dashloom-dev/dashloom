@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { translateDashboard } from './dashboard-translations';
 
 type TextState = { source: string; rendered: string };
@@ -55,16 +55,48 @@ function translateSubtree(root: Node, locale: string) {
   }
 }
 
-export function DashboardLanguage({ locale }: { locale: string }) {
+const LocaleContext = createContext<'en' | 'zh'>('en');
+
+export function useDashboardLocale() {
+  return useContext(LocaleContext);
+}
+
+export function DashboardLanguage({ locale, children }: { locale: 'zh' | 'en'; children: ReactNode }) {
   useLayoutEffect(() => {
-    const activeLocale = locale;
-    document.documentElement.lang = activeLocale === 'zh' ? 'zh-CN' : 'en';
-    const root = document.querySelector('.product-app') as unknown as Node | null;
-    if (!root) return;
-    if (activeLocale !== 'zh') return;
-    let observing = false;
-    const observe = () => {
-      if (observing) return;
+    document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+  }, [locale]);
+
+  useLayoutEffect(() => {
+    const theme = window.matchMedia('(prefers-color-scheme: light)');
+    const sync = () => {
+      document.documentElement.dataset.theme = theme.matches ? 'light' : 'dark';
+    };
+    sync();
+    theme.addEventListener('change', sync);
+    return () => {
+      theme.removeEventListener('change', sync);
+      delete document.documentElement.dataset.theme;
+    };
+  }, []);
+
+  return (
+    <LocaleContext.Provider value={locale}>
+      <section className="product-content">{children}</section>
+    </LocaleContext.Provider>
+  );
+}
+
+// The layout can hydrate while loading.tsx still separates a streamed page from
+// React. Only translate a page from its own commit, never from the layout.
+export function DashboardPage({ className, children }: { className: string; children: ReactNode }) {
+  const locale = useDashboardLocale();
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = page.current;
+    if (!root || locale !== 'zh') return;
+    const translate = (nodes: Node[]) => {
+      observer.disconnect();
+      for (const node of nodes) translateSubtree(node, locale);
       observer.observe(root, {
         childList: true,
         subtree: true,
@@ -72,17 +104,6 @@ export function DashboardLanguage({ locale }: { locale: string }) {
         attributes: true,
         attributeFilter: ['placeholder', 'title', 'aria-label'],
       });
-      observing = true;
-    };
-    const stopObserving = () => {
-      if (observing) observer.disconnect();
-      observing = false;
-    };
-    const translateWithoutSelfObservation = (nodes: Node[]) => {
-      stopObserving();
-      for (const node of nodes) translateSubtree(node, activeLocale);
-      observer.takeRecords();
-      observe();
     };
     const observer = new MutationObserver((mutations) => {
       const candidates = new Set<Node>();
@@ -92,6 +113,7 @@ export function DashboardLanguage({ locale }: { locale: string }) {
         else for (const node of mutation.addedNodes) candidates.add(node);
       }
       const nodes = [...candidates].filter((node) => {
+        if (!root.contains(node)) return false;
         let parent = node.parentNode;
         while (parent) {
           if (candidates.has(parent)) return false;
@@ -99,10 +121,15 @@ export function DashboardLanguage({ locale }: { locale: string }) {
         }
         return true;
       });
-      translateWithoutSelfObservation(nodes);
+      translate(nodes);
     });
-    translateWithoutSelfObservation([root]);
-    return stopObserving;
+    translate([root]);
+    return () => observer.disconnect();
   }, [locale]);
-  return null;
+
+  return (
+    <div className={className} ref={page}>
+      {children}
+    </div>
+  );
 }

@@ -13,7 +13,7 @@ English · [简体中文](README.zh-CN.md)
 
 ![Community data dashboard with 35,010 observations, six metrics and a 30-day revenue comparison for three products](docs/images/readme/dashboard-en.png)
 
-*Captured from Community v0.7.2 running locally. The products, accounts and metrics in this guide are fictional. A new workspace starts empty.*
+*Captured from Community v0.7.3 running locally. The products, accounts and metrics in this guide are fictional. A new workspace starts empty.*
 
 ## What you can learn from one dashboard
 
@@ -23,13 +23,21 @@ In this example, the portfolio earned **$14,994.60 over 30 days**, up 9.7%. Atla
 - **Choose what to share.** Your database stores metrics, credentials and reports. For AI reports, Dashloom sends the question and selected evidence to the OpenAI-compatible provider you configure. You supply the key.
 - **Run independently.** Community includes the application, database schema, connectors and scheduler. It runs without a Dashloom Cloud account or subscription.
 
-### What's new in v0.7.2
+### What's new in v0.7.3
+
+The Chinese dashboard now waits for each page to finish hydrating before translating dynamic content. Sync and report times use a consistent initial value, then switch to your browser’s time zone. This fixes React error #418 on reload.
+
+The dashboard follows your system’s light or dark appearance. Chart labels, lines and legends use matching theme colors. All screenshots below show light mode.
+
+Upgrading from v0.7.2 requires no migration or backfill. [Release notes](docs/releases/v0.7.3.md) · [All releases](https://github.com/dashloom-dev/dashloom/releases)
+
+### How large datasets are counted
 
 Dashboards, charts and product data now include all matching observations in both comparison windows, even beyond 30,000 rows. D1 and PostgreSQL aggregate the data first. Dashloom reads the resulting groups in pages of 4,096. The point count still shows the number of original observations.
 
 Product health and goal progress also use complete rolling windows. Daily averages retain their sample weights. When snapshots share a date, collection time and then record ID determine which one wins.
 
-Upgrading from v0.7.1 requires no migration or backfill. Saved reports keep their original snapshots. [Release notes](docs/releases/v0.7.2.md) · [All releases](https://github.com/dashloom-dev/dashloom/releases)
+Saved reports keep their original snapshots.
 
 ## Local installation
 

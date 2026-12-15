@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, desc, eq, gte, inArray, lte, max, notInArray, sql } from 'drizzle-orm';
 import {
   ArrowDownRight,
@@ -57,10 +58,10 @@ export default async function DashboardOverview() {
   const workspace = await getPrimaryWorkspace(user.id);
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>Workspace setup needs attention</h1>
         <p>Your account exists, but no workspace membership was found.</p>
-      </div>
+      </DashboardPage>
     );
   const zh = getDeploymentLocale() === 'zh';
 
@@ -305,7 +306,7 @@ export default async function DashboardOverview() {
   });
 
   return (
-    <div className="app-page overview-page">
+    <DashboardPage className="app-page overview-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '工作空间总览' : 'WORKSPACE OVERVIEW'}</span>
@@ -559,7 +560,7 @@ export default async function DashboardOverview() {
           )}
         </section>
       </div>
-    </div>
+    </DashboardPage>
   );
 }
 

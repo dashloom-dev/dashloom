@@ -30,7 +30,8 @@ export function DataChart({ lines, height = 220, label }: { lines: Line[]; heigh
       const pad = { left: 12, right: 12, top: 16, bottom: 22 };
       const innerW = width - pad.left - pad.right;
       const innerH = height - pad.top - pad.bottom;
-      context.strokeStyle = 'rgba(142,185,171,.12)';
+      const styles = getComputedStyle(canvas);
+      context.strokeStyle = styles.getPropertyValue('--chart-grid-line').trim();
       context.lineWidth = 1;
       for (let i = 0; i < 4; i += 1) {
         const y = pad.top + (innerH / 3) * i;
@@ -40,7 +41,7 @@ export function DataChart({ lines, height = 220, label }: { lines: Line[]; heigh
         context.stroke();
       }
       if (height >= 200 && Number.isFinite(first) && innerW >= 150) {
-        context.fillStyle = getComputedStyle(canvas).color;
+        context.fillStyle = styles.color;
         context.font = '13px sans-serif';
         context.textAlign = first === last ? 'center' : 'left';
         context.fillText(
@@ -56,7 +57,8 @@ export function DataChart({ lines, height = 220, label }: { lines: Line[]; heigh
       for (const line of lines) {
         if (!line.points.length) continue;
         context.beginPath();
-        context.strokeStyle = line.color;
+        const token = line.color.match(/^var\((--chart-\d+)\)$/);
+        context.strokeStyle = token ? styles.getPropertyValue(token[1]).trim() : line.color;
         context.lineWidth = 2;
         context.lineJoin = 'round';
         context.lineCap = 'round';
@@ -77,14 +79,19 @@ export function DataChart({ lines, height = 220, label }: { lines: Line[]; heigh
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
-    return () => observer.disconnect();
+    const theme = new MutationObserver(draw);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      observer.disconnect();
+      theme.disconnect();
+    };
   }, [height, lines]);
   return <canvas className="data-canvas" ref={ref} style={{ height }} role="img" aria-label={label} />;
 }
 
 export function Sparkline({
   points,
-  color = '#59dbae',
+  color = 'var(--chart-1)',
   label,
 }: {
   points: Point[];

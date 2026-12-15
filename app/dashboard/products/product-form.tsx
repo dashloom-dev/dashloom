@@ -445,7 +445,7 @@ function ImpactList({ items, empty }: { items: ImpactItem[]; empty: string }) {
     <ul>
       {visible.map((item) => (
         <li key={item.key}>
-          <strong>{item.count.toLocaleString()}</strong> {item.label}
+          <strong>{item.count.toLocaleString('en-US')}</strong> {item.label}
         </li>
       ))}
     </ul>

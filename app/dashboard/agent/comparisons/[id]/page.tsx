@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db';
@@ -83,7 +84,7 @@ export default async function ComparisonPage({ params }: { params: Promise<{ id:
   );
 
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>AGENT QUALITY LAB · {comparison.status.toUpperCase()}</span>
@@ -212,6 +213,6 @@ export default async function ComparisonPage({ params }: { params: Promise<{ id:
         cited-fact agreement, not semantic correctness. Compare outputs against the frozen evidence before
         changing a production model.
       </p>
-    </div>
+    </DashboardPage>
   );
 }

@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import Link from 'next/link';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Cable, Database, ExternalLink, Gauge } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -37,7 +38,7 @@ export default async function ProductDataPage({
     points: item.values,
   }));
   return (
-    <div className="app-page product-data-detail">
+    <DashboardPage className="app-page product-data-detail">
       <Link className="data-back-link" href={`/dashboard/data?range=${range}`}>
         <ArrowLeft size={15} />
         {zh ? '返回数据总览' : 'Back to data overview'}
@@ -208,7 +209,7 @@ export default async function ProductDataPage({
           </div>
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }
 

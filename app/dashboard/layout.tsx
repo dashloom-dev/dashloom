@@ -29,7 +29,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const zh = locale === 'zh';
   return (
     <main className="product-app">
-      <DashboardLanguage locale={locale} />
       <aside className="product-sidebar">
         <Link className="brand" href="/dashboard">
           <Brand priority />
@@ -42,7 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DashboardNavigation locale={locale} />
         <DashboardAccountMenu user={{ name: user.name, email: user.email }} locale={locale} />
       </aside>
-      <section className="product-content">{children}</section>
+      <DashboardLanguage locale={locale}>{children}</DashboardLanguage>
     </main>
   );
 }
