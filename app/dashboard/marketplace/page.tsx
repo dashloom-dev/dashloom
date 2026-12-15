@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { eq } from 'drizzle-orm';
 import { Cable, ShieldCheck, Sparkles } from 'lucide-react';
 import { getDb } from '@/db';
@@ -16,9 +17,9 @@ export default async function MarketplacePage() {
   const workspace = await getPrimaryWorkspace(user.id);
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>Workspace setup needs attention</h1>
-      </div>
+      </DashboardPage>
     );
   const installed = await getDb()
     .select()
@@ -43,7 +44,7 @@ export default async function MarketplacePage() {
   const canManage = ['owner', 'admin'].includes(workspace.role);
 
   return (
-    <div className="app-page marketplace-page">
+    <DashboardPage className="app-page marketplace-page">
       <header className="app-page-head">
         <div>
           <span>AI EXTENSIONS</span>
@@ -110,6 +111,6 @@ export default async function MarketplacePage() {
           </article>
         ))}
       </div>
-    </div>
+    </DashboardPage>
   );
 }

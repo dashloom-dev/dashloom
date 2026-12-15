@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { agentActions, agentGrowthMissions, products } from '@/db/schema';
@@ -27,7 +28,7 @@ export default async function GrowthMissionsPage() {
   const finished = missions.filter(({ mission }) => mission.status !== 'active');
   const canUpdate = ['owner', 'admin', 'member'].includes(workspace.role);
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>RESULT FOLLOW-UPS</span>
@@ -156,6 +157,6 @@ export default async function GrowthMissionsPage() {
           </div>
         )}
       </section>
-    </div>
+    </DashboardPage>
   );
 }

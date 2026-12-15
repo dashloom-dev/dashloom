@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
@@ -265,7 +266,12 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           );
         })}
       </section>
-      <ProductIngestionWizard products={productRows} canManage={canManage} zh={zh} />
+      <ProductIngestionWizard
+        initialDate={new Date().toISOString().slice(0, 10)}
+        products={productRows}
+        canManage={canManage}
+        zh={zh}
+      />
       <ConnectorAccountManager accounts={accountViews} canManage={canManage} />
       {title(
         zh ? '自动化' : 'AUTOMATION',
@@ -540,7 +546,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
     />
   );
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '连接与导入' : 'CONNECT & IMPORT'}</span>
@@ -590,6 +596,6 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           },
         ]}
       />
-    </div>
+    </DashboardPage>
   );
 }

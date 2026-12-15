@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, count, countDistinct, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
@@ -97,7 +98,7 @@ export default async function ProductsPage() {
   const zh = getDeploymentLocale() === 'zh';
 
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '全部产品' : 'ALL PRODUCTS'}</span>
@@ -213,6 +214,6 @@ export default async function ProductsPage() {
           </section>
         </>
       )}
-    </div>
+    </DashboardPage>
   );
 }

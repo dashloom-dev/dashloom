@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { aiProviderAccounts, products, reportSchedules, reports } from '@/db/schema';
@@ -70,7 +71,7 @@ export default async function ReportsPage() {
     scopeLabel: agentScopeLabel({ mode: item.scopeMode, productId: item.productId }, productRows),
   }));
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>SCHEDULED REPORTS</span>
@@ -128,6 +129,6 @@ export default async function ReportsPage() {
           </div>
         )}
       </section>
-    </div>
+    </DashboardPage>
   );
 }

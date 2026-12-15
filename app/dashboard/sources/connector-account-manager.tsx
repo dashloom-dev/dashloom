@@ -1,5 +1,8 @@
 'use client';
 
+import { useDashboardLocale } from '../dashboard-language';
+import { useLocalDates } from '@/app/use-local-dates';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -29,6 +32,8 @@ export function ConnectorAccountManager({
   canManage: boolean;
 }) {
   const router = useRouter();
+  const zh = useDashboardLocale() === 'zh';
+  const { dateTime } = useLocalDates();
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [disconnectTarget, setDisconnectTarget] = useState<AccountView | null>(null);
@@ -71,9 +76,13 @@ export function ConnectorAccountManager({
                   {account.providerName} · {account.mappingCount} active mapping
                   {account.mappingCount === 1 ? '' : 's'} ·{' '}
                   {account.lastRunAt
-                    ? `last sync ${new Date(account.lastRunAt).toLocaleString()}`
+                    ? zh
+                      ? `上次同步 ${dateTime(account.lastRunAt, 'zh-CN')}`
+                      : `last sync ${dateTime(account.lastRunAt)}`
                     : account.lastCheckedAt
-                      ? `checked ${new Date(account.lastCheckedAt).toLocaleString()}`
+                      ? zh
+                        ? `检查于 ${dateTime(account.lastCheckedAt, 'zh-CN')}`
+                        : `checked ${dateTime(account.lastCheckedAt)}`
                       : 'not checked'}
                 </small>
               </div>

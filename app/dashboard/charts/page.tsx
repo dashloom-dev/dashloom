@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import Link from 'next/link';
 import { ArrowDownRight, ArrowUpRight, BarChart3, Database, SlidersHorizontal } from 'lucide-react';
 import { requireServerSession } from '@/lib/session';
@@ -58,7 +59,7 @@ export default async function ChartsPage({
   const comparisonLines = productId
     ? selectedSeries.slice(0, 4).map((item, index) => ({
         label: item.source,
-        color: ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b'][index],
+        color: ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'][index],
         points: item.values,
       }))
     : visible
@@ -66,7 +67,14 @@ export default async function ChartsPage({
         .slice(0, 6)
         .map((product, index) => ({
           label: product.name,
-          color: ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b', '#ff8177', '#62c9d8'][index],
+          color: [
+            'var(--chart-1)',
+            'var(--chart-2)',
+            'var(--chart-3)',
+            'var(--chart-4)',
+            'var(--chart-5)',
+            'var(--chart-6)',
+          ][index],
           points: combineSeries(byProduct.get(product.id)!).values,
         }));
   const title = selected ? metricLabel(selected.metric, selected.currency, zh) : '';
@@ -74,7 +82,7 @@ export default async function ChartsPage({
     ? `/dashboard/data/${selectedProduct.id}?range=${range}`
     : `/dashboard/data?range=${range}`;
   return (
-    <div className="app-page charts-page">
+    <DashboardPage className="app-page charts-page">
       <header className="app-page-head">
         <div>
           <h1>{zh ? '图表' : 'Charts'}</h1>
@@ -261,6 +269,6 @@ export default async function ChartsPage({
           </Link>
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }

@@ -19,10 +19,12 @@ type Status = {
 
 export function ProductIngestionWizard({
   products,
+  initialDate,
   canManage,
   zh,
 }: {
   products: Product[];
+  initialDate: string;
   canManage: boolean;
   zh: boolean;
 }) {
@@ -34,7 +36,7 @@ export function ProductIngestionWizard({
   const [source, setSource] = useState('custom');
   const [metric, setMetric] = useState('active_users');
   const [domain, setDomain] = useState('product');
-  const [metricDate, setMetricDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [metricDate, setMetricDate] = useState(initialDate);
   const origin = useSyncExternalStore(
     () => () => undefined,
     () => window.location.origin,

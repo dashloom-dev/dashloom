@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db';
@@ -61,7 +62,7 @@ export default async function ExecutiveBriefPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="app-page executive-brief-page">
+    <DashboardPage className="app-page executive-brief-page">
       <header className="app-page-head">
         <div>
           <span>EXECUTIVE BRIEF · {scopeLabel.toUpperCase()}</span>
@@ -172,6 +173,6 @@ export default async function ExecutiveBriefPage({ params }: { params: Promise<{
           ))}
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }

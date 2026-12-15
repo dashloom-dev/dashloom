@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { and, eq, gte, inArray, lte, max } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db';
@@ -37,10 +38,10 @@ export async function LegacyIntelligenceViewPage({
   const t = (value: string) => (zh ? translateDashboard(value) : value);
   if (!workspace)
     return (
-      <div className="empty-state">
+      <DashboardPage className="empty-state">
         <h1>{t('Workspace unavailable')}</h1>
         <p>{t('The selected workspace could not be loaded.')}</p>
-      </div>
+      </DashboardPage>
     );
   const [savedView] = workspace
     ? await getDb()
@@ -172,7 +173,7 @@ export async function LegacyIntelligenceViewPage({
     return (currencies.length ? currencies : [null]).map((currency) => ({ metric, currency }));
   });
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>
@@ -284,7 +285,7 @@ export async function LegacyIntelligenceViewPage({
           </div>
         )}
       </section>
-    </div>
+    </DashboardPage>
   );
 }
 

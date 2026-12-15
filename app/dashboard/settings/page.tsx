@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
 import {
@@ -165,7 +166,7 @@ export default async function SettingsPage() {
     </div>
   );
   return (
-    <div className="app-page">
+    <DashboardPage className="app-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '工作空间控制' : 'WORKSPACE CONTROL'}</span>
@@ -205,6 +206,6 @@ export default async function SettingsPage() {
           },
         ]}
       />
-    </div>
+    </DashboardPage>
   );
 }

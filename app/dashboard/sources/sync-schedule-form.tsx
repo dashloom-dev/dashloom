@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocalDates } from '@/app/use-local-dates';
+
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -37,6 +39,7 @@ export function SyncScheduleForm({
   zh?: boolean;
 }) {
   const router = useRouter();
+  const { dateTime } = useLocalDates();
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -104,7 +107,7 @@ export function SyncScheduleForm({
             <small>
               {schedule.lastError ||
                 (schedule.lastSuccessAt
-                  ? `${zh ? '上次成功' : 'Last success'} ${new Date(schedule.lastSuccessAt).toLocaleString(zh ? 'zh-CN' : 'en-US')}`
+                  ? `${zh ? '上次成功' : 'Last success'} ${dateTime(schedule.lastSuccessAt, zh ? 'zh-CN' : 'en-US')}`
                   : zh
                     ? '等待首次运行'
                     : 'Waiting for first run')}

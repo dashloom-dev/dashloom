@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/app/dashboard/dashboard-language';
 import Link from 'next/link';
 import { Target } from 'lucide-react';
 import { eq } from 'drizzle-orm';
@@ -34,7 +35,7 @@ export default async function ProductGoalsPage() {
   const activeProducts = rows.filter((row) => row.status !== 'archived');
   const zh = getDeploymentLocale() === 'zh';
   return (
-    <div className="app-page product-focused-page">
+    <DashboardPage className="app-page product-focused-page">
       <header className="app-page-head">
         <div>
           <span>{zh ? '产品目标' : 'PRODUCT GOALS'}</span>
@@ -69,6 +70,6 @@ export default async function ProductGoalsPage() {
           </Link>
         </section>
       )}
-    </div>
+    </DashboardPage>
   );
 }

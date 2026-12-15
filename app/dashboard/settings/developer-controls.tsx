@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocalDates } from '@/app/use-local-dates';
+
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -21,6 +23,7 @@ type SkillRow = {
 };
 export function DeveloperControls({ keys, skills }: { keys: KeyRow[]; skills: SkillRow[] }) {
   const router = useRouter();
+  const { dateTime } = useLocalDates();
   const [message, setMessage] = useState('');
   const [secret, setSecret] = useState('');
   const [pending, setPending] = useState(false);
@@ -185,8 +188,7 @@ export function DeveloperControls({ keys, skills }: { keys: KeyRow[]; skills: Sk
             <div>
               <strong>{key.name}</strong>
               <small>
-                {key.tokenPrefix}… ·{' '}
-                {key.lastUsedAt ? `last used ${new Date(key.lastUsedAt).toLocaleString()}` : 'never used'}
+                {key.tokenPrefix}… · {key.lastUsedAt ? `last used ${dateTime(key.lastUsedAt)}` : 'never used'}
               </small>
             </div>
             <span>{key.productId ? 'product key' : 'workspace key'}</span>
