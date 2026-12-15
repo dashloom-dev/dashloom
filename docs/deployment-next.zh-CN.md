@@ -44,7 +44,7 @@ Cloudflare Workers 会按照 `wrangler.jsonc` 每 15 分钟执行一次 `worker.
 - `/api/cron/maintenance`：处理到期的数据源同步、行动结果和 Growth Mission；
 - `/api/cron/reports`：处理到期的报告计划。
 
-请求必须包含 `Authorization: Bearer <REPORT_CRON_SECRET>`，并在部署环境中保存同一个独立 Secret。2xx 响应表示本次自动化没有任务级错误；部分完成或失败情况应在应用自动化台账中检查。不要使用无法添加认证的公开调度器调用这些接口。
+请求必须包含 `Authorization: Bearer <REPORT_CRON_SECRET>`，并在部署环境中保存同一个独立 Secret。请检查响应正文和应用自动化台账。部分任务失败时，维护接口可能返回 HTTP 200，正文中的状态为 `partial`。不要使用无法添加认证的公开调度器调用这些接口。
 
 ## 数据库迁移
 

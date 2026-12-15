@@ -44,7 +44,7 @@ Cloudflare Workers execute `worker.ts` every 15 minutes from `wrangler.jsonc`. A
 - `/api/cron/maintenance` processes due connector synchronizations, action outcomes, and Growth Missions;
 - `/api/cron/reports` processes due report schedules.
 
-Send `Authorization: Bearer <REPORT_CRON_SECRET>` and keep the same independent secret in the deployment environment. A 2xx response means the automation run completed without a task-level error; inspect the application automation ledger for partial or failed work. Do not expose either endpoint through a public unauthenticated scheduler.
+Send `Authorization: Bearer <REPORT_CRON_SECRET>` and keep the same independent secret in the deployment environment. Check the response body and automation ledger. The maintenance endpoint can return HTTP 200 with a `partial` status when a task fails. Do not expose either endpoint through a public unauthenticated scheduler.
 
 ## Database migrations
 

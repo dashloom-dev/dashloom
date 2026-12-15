@@ -4,12 +4,14 @@ import { requireServerSession } from '@/lib/session';
 import { getPrimaryWorkspace } from '@/lib/workspaces';
 import { getDeploymentLocale } from '@/lib/deployment-locale';
 import {
-  combinedMetricSeries,
+  combineSeries,
+  chartMetrics,
+  groupedSeries,
+  metricKey,
   formatMetric,
   loadDashboardData,
   metricDelta,
   metricLabel,
-  seriesFor,
 } from '@/lib/dashboard-data';
 import { DataChart } from '../data-chart';
 
@@ -24,37 +26,50 @@ export default async function ChartsPage({
   if (!workspace) return null;
   const zh = getDeploymentLocale() === 'zh';
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
-  const { products, points } = await loadDashboardData(workspace.id, 180);
-  const productId = products.some((product) => product.id === query.product) ? query.product! : '';
-  const available = seriesFor(points, range, productId || null);
-  const metrics = [...new Set(available.map((item) => item.metric))];
-  const metric = metrics.includes(query.metric || '') ? query.metric! : metrics[0] || '';
-  const selectedSeries = available.filter((item) => item.metric === metric);
-  const selectedProduct = products.find((item) => item.id === productId);
-  const trend = combinedMetricSeries(points, metric, range, productId || null);
-  const scopedMetricSeries = productId
-    ? selectedSeries
-    : products.flatMap((product) =>
-        seriesFor(points, range, product.id).filter((item) => item.metric === metric),
-      );
-  const currentValue = scopedMetricSeries.reduce((sum, item) => sum + item.current, 0);
-  const previousValue = scopedMetricSeries.reduce((sum, item) => sum + item.previous, 0);
-  const periodDelta = previousValue ? ((currentValue - previousValue) / Math.abs(previousValue)) * 100 : null;
+  const { products, points, truncated } = await loadDashboardData(
+    workspace.id,
+    range * 2,
+    typeof query.product === 'string' ? query.product : undefined,
+  );
+  const visible = products.filter((product) => product.status !== 'archived');
+  const selectedProduct = visible.find((product) => product.id === query.product);
+  const productId = selectedProduct?.id || '';
+  const metrics = chartMetrics(points, range);
+  const available = [...metrics.values()].map((items) => items[0]);
+  // Older bookmarks only specified the metric name.
+  const selected =
+    metrics.get(query.metric || '')?.[0] ??
+    available.find((row) => row.metric === query.metric) ??
+    available[0];
+  const key = selected ? metricKey(selected) : '';
+  const rows = metrics.get(key) ?? [];
+  const total = rows.length ? combineSeries(rows) : undefined;
+  const periodDelta = metricDelta(total);
+  const selectedSeries = [...groupedSeries(rows, (row) => row.source)]
+    .filter(([, items]) => items.some((item) => item.latestDate))
+    .map(([source, items]) => ({
+      source,
+      ...combineSeries(items),
+    }));
+  const byProduct = groupedSeries(
+    rows.filter((row) => row.latestDate),
+    (row) => row.productId,
+  );
   const comparisonLines = productId
     ? selectedSeries.slice(0, 4).map((item, index) => ({
         label: item.source,
         color: ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b'][index],
         points: item.values,
       }))
-    : products
-        .filter((item) => item.status !== 'archived')
+    : visible
+        .filter((product) => byProduct.has(product.id))
+        .slice(0, 6)
         .map((product, index) => ({
           label: product.name,
-          color: ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b', '#ff8177'][index % 5],
-          points: combinedMetricSeries(points, metric, range, product.id),
-        }))
-        .filter((line) => line.points.length)
-        .slice(0, 6);
+          color: ['#59dbae', '#68a8ff', '#a983ff', '#f2b84b', '#ff8177', '#62c9d8'][index],
+          points: combineSeries(byProduct.get(product.id)!).values,
+        }));
+  const title = selected ? metricLabel(selected.metric, selected.currency, zh) : '';
   const detailHref = selectedProduct
     ? `/dashboard/data/${selectedProduct.id}?range=${range}`
     : `/dashboard/data?range=${range}`;
@@ -62,18 +77,24 @@ export default async function ChartsPage({
     <div className="app-page charts-page">
       <header className="app-page-head">
         <div>
-          <span>{zh ? '趋势对比' : 'TREND COMPARISON'}</span>
           <h1>{zh ? '图表' : 'Charts'}</h1>
           <p>
             {zh
-              ? '选择产品、指标和时间范围，查看每天的数值，并与上一周期对比。'
-              : 'Choose a product, metric, and date range to see daily values and compare them with the previous period.'}
+              ? '按产品和币种查看每日趋势，对比上一周期。'
+              : 'Compare daily trends by product and currency with the previous period.'}
           </p>
         </div>
         <Link className="app-secondary" href={detailHref}>
           {zh ? '查看数据明细' : 'View data rows'}
         </Link>
       </header>
+      {truncated && (
+        <p role="status">
+          {zh
+            ? '仅显示最近的 30,000 条记录，数值和周期对比可能不完整。请缩短时间范围。'
+            : 'Only the latest 30,000 records are shown. Values and comparisons may be incomplete. Choose a shorter range.'}
+        </p>
+      )}
       <form className="chart-filter-panel" method="get">
         <label>
           <span>
@@ -82,13 +103,11 @@ export default async function ChartsPage({
           </span>
           <select name="product" defaultValue={productId}>
             <option value="">{zh ? '全部产品' : 'All products'}</option>
-            {products
-              .filter((product) => product.status !== 'archived')
-              .map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name}
-                </option>
-              ))}
+            {visible.map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.name}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -96,10 +115,10 @@ export default async function ChartsPage({
             <BarChart3 size={15} />
             {zh ? '指标' : 'Metric'}
           </span>
-          <select name="metric" defaultValue={metric}>
-            {metrics.map((item) => (
-              <option key={item} value={item}>
-                {metricLabel(item)}
+          <select name="metric" defaultValue={key}>
+            {[...metrics].map(([id, items]) => (
+              <option key={id} value={id}>
+                {metricLabel(items[0].metric, items[0].currency, zh)}
               </option>
             ))}
           </select>
@@ -117,12 +136,12 @@ export default async function ChartsPage({
         </label>
         <button className="app-primary">{zh ? '应用筛选' : 'Apply filters'}</button>
       </form>
-      {metric ? (
+      {selected && total ? (
         <>
           <section className="chart-kpi-row">
             <article>
-              <span>{zh ? '本周期合计' : 'Current total'}</span>
-              <strong>{formatMetric(currentValue, metric)}</strong>
+              <span>{zh ? '本周期数值' : 'Current value'}</span>
+              <strong>{formatMetric(total.current, selected.metric, selected.currency)}</strong>
               <small>
                 {selectedProduct?.name || (zh ? '全部产品' : 'All products')} · {range} {zh ? '天' : 'days'}
               </small>
@@ -149,12 +168,7 @@ export default async function ChartsPage({
             </article>
             <article>
               <span>{zh ? '最新数据日期' : 'Latest data date'}</span>
-              <strong>
-                {available
-                  .map((item) => item.latestDate)
-                  .sort()
-                  .at(-1) || '—'}
-              </strong>
+              <strong className="chart-latest-date">{total.latestDate}</strong>
               <small>{zh ? '不是同步时间' : 'date in the source data'}</small>
             </article>
           </section>
@@ -170,7 +184,7 @@ export default async function ChartsPage({
                       ? '产品组合对比'
                       : 'PORTFOLIO COMPARISON'}
                 </span>
-                <h2>{metricLabel(metric)}</h2>
+                <h2>{title}</h2>
                 <p>
                   {zh
                     ? `最近 ${range} 天 · ${selectedProduct?.name || '全部产品'}`
@@ -179,20 +193,16 @@ export default async function ChartsPage({
               </div>
               <div className="chart-legend">
                 {comparisonLines.map((line) => (
-                  <span key={line.label} style={{ '--legend-color': line.color } as React.CSSProperties}>
+                  <span key={line.color} style={{ '--legend-color': line.color } as React.CSSProperties}>
                     {line.label}
                   </span>
                 ))}
               </div>
             </header>
             <DataChart
-              lines={
-                comparisonLines.length
-                  ? comparisonLines
-                  : [{ label: metricLabel(metric), color: '#59dbae', points: trend }]
-              }
+              lines={comparisonLines}
               height={360}
-              label={`${metricLabel(metric)} trend chart`}
+              label={zh ? `${title}趋势图` : `${title} trend chart`}
             />
           </section>
           <section className="chart-breakdown-grid">
@@ -207,12 +217,12 @@ export default async function ChartsPage({
                 {selectedSeries.map((item) => {
                   const delta = metricDelta(item);
                   return (
-                    <div key={`${item.metric}-${item.source}`}>
+                    <div key={item.source}>
                       <span>
                         <strong>{item.source.replaceAll('_', ' ')}</strong>
                         <small>{item.latestDate || (zh ? '暂无数据' : 'No evidence')}</small>
                       </span>
-                      <b>{formatMetric(item.current, item.metric)}</b>
+                      <b>{formatMetric(item.current, selected.metric, selected.currency)}</b>
                       <em data-tone={delta === null ? 'neutral' : delta >= 0 ? 'positive' : 'negative'}>
                         {delta === null ? (
                           '—'

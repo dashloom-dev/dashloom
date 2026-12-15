@@ -20,7 +20,7 @@ export default async function ProductDataPage({
   const [{ productId }, query] = await Promise.all([params, searchParams]);
   const zh = getDeploymentLocale() === 'zh';
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
-  const { products, points } = await loadDashboardData(workspace.id, 180);
+  const { products, points, truncated } = await loadDashboardData(workspace.id, range * 2, productId, true);
   const product = products.find((item) => item.id === productId);
   if (!product) notFound();
   const series = seriesFor(points, range, productId);
@@ -32,7 +32,7 @@ export default async function ProductDataPage({
       .at(-1) || null;
   const top = series.slice(0, 4);
   const chartLines = top.slice(0, 3).map((item, index) => ({
-    label: metricLabel(item.metric),
+    label: metricLabel(item.metric, item.currency, zh) + ' · ' + item.source,
     color: ['#59dbae', '#68a8ff', '#a983ff'][index],
     points: item.values,
   }));
@@ -64,6 +64,13 @@ export default async function ProductDataPage({
           </Link>
         </div>
       </header>
+      {truncated && (
+        <p role="status">
+          {zh
+            ? '仅显示最近的 30,000 条记录，数值和周期对比可能不完整。请缩短时间范围。'
+            : 'Only the latest 30,000 records are shown. Values and comparisons may be incomplete. Choose a shorter range.'}
+        </p>
+      )}
       <section className="data-toolbar">
         <div className="range-tabs">
           {[7, 28, 90].map((days) => (
@@ -90,10 +97,10 @@ export default async function ProductDataPage({
       <section className="product-detail-kpis">
         {top.map((item) => (
           <DetailMetric
-            key={`${item.metric}-${item.source}`}
-            label={metricLabel(item.metric)}
+            key={`${item.metric}-${item.source}-${item.currency}`}
+            label={metricLabel(item.metric, item.currency, zh)}
             source={item.source}
-            value={formatMetric(item.current, item.metric)}
+            value={formatMetric(item.current, item.metric, item.currency)}
             delta={metricDelta(item)}
           />
         ))}
@@ -193,11 +200,11 @@ export default async function ProductDataPage({
             {series.map((item) => {
               const delta = metricDelta(item);
               return (
-                <div key={`${item.metric}-${item.source}`}>
-                  <strong>{metricLabel(item.metric)}</strong>
+                <div key={`${item.metric}-${item.source}-${item.currency}`}>
+                  <strong>{metricLabel(item.metric, item.currency, zh)}</strong>
                   <span>{item.source}</span>
-                  <span>{formatMetric(item.current, item.metric)}</span>
-                  <span>{formatMetric(item.previous, item.metric)}</span>
+                  <span>{formatMetric(item.current, item.metric, item.currency)}</span>
+                  <span>{formatMetric(item.previous, item.metric, item.currency)}</span>
                   <b data-tone={delta === null ? 'neutral' : delta >= 0 ? 'positive' : 'negative'}>
                     {delta === null ? '—' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`}
                   </b>
