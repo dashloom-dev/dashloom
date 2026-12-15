@@ -1,4 +1,4 @@
-import { addRollupValue, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
+import { addRollupPoint, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
 
 export type ProductGoalPeriod = 'daily' | 'weekly' | 'monthly' | 'quarterly';
 export type ProductGoalDirection = 'at_least' | 'at_most';
@@ -18,6 +18,7 @@ export type ProductGoalMetricPoint = {
   productId: string;
   source: string;
   metric: string;
+  summary?: RollupAccumulator;
   metricDate: string;
   value: number;
   dimensionsJson?: string;
@@ -65,7 +66,7 @@ export function evaluateProductGoals(
         continue;
       if (goal.source && point.source !== goal.source) continue;
       if (goal.currency && currencyOf(point.dimensionsJson) !== goal.currency.toLowerCase()) continue;
-      addRollupValue(accumulator, point.metricDate, point.value);
+      addRollupPoint(accumulator, point);
     }
     const hasData = accumulator.count > 0;
     const currentValue = hasData ? finishRollup(goal.metric, accumulator) : null;

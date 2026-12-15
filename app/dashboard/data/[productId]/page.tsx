@@ -20,7 +20,7 @@ export default async function ProductDataPage({
   const [{ productId }, query] = await Promise.all([params, searchParams]);
   const zh = getDeploymentLocale() === 'zh';
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
-  const { products, points, truncated } = await loadDashboardData(workspace.id, range * 2, productId, true);
+  const { products, points } = await loadDashboardData(workspace.id, range * 2, productId, true);
   const product = products.find((item) => item.id === productId);
   if (!product) notFound();
   const series = seriesFor(points, range, productId);
@@ -64,13 +64,6 @@ export default async function ProductDataPage({
           </Link>
         </div>
       </header>
-      {truncated && (
-        <p role="status">
-          {zh
-            ? '仅显示最近的 30,000 条记录，数值和周期对比可能不完整。请缩短时间范围。'
-            : 'Only the latest 30,000 records are shown. Values and comparisons may be incomplete. Choose a shorter range.'}
-        </p>
-      )}
       <section className="data-toolbar">
         <div className="range-tabs">
           {[7, 28, 90].map((days) => (

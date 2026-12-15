@@ -46,7 +46,7 @@ export default async function DataOverviewPage({
       </div>
     );
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
-  const { products, points, truncated } = await loadDashboardData(workspace.id, range * 2);
+  const { products, points } = await loadDashboardData(workspace.id, range * 2);
   const byProduct = groupedSeries(seriesFor(points, range), (row) => row.productId);
   const cards = products
     .filter((product) => product.status !== 'archived')
@@ -101,13 +101,6 @@ export default async function DataOverviewPage({
           {zh ? '打开图表' : 'Open charts'} <ArrowRight size={16} />
         </Link>
       </header>
-      {truncated && (
-        <p role="status">
-          {zh
-            ? '仅显示最近的 30,000 条记录，数值和周期对比可能不完整。请缩短时间范围。'
-            : 'Only the latest 30,000 records are shown. Values and comparisons may be incomplete. Choose a shorter range.'}
-        </p>
-      )}
       <section className="data-toolbar" aria-label={zh ? '数据筛选' : 'Data filters'}>
         <div className="range-tabs">
           {[7, 28, 90].map((days) => (
