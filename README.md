@@ -1,328 +1,275 @@
 # Dashloom Community
 
-[简体中文](README.zh-CN.md) · English
+English · [简体中文](README.zh-CN.md)
 
-Website：https://dashloom.dev/
+[![Latest release](https://img.shields.io/github/v/release/dashloom-dev/dashloom?style=flat-square&color=136f58)](https://github.com/dashloom-dev/dashloom/releases/latest)
+[![CI](https://github.com/dashloom-dev/dashloom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dashloom-dev/dashloom/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-136f58?style=flat-square)](LICENSE)
+[![Node.js 22.13 or higher](https://img.shields.io/badge/Node.js-22.13%2B-276749?style=flat-square)](package.json)
 
-Dashloom Community is a self-hosted workspace that brings product, revenue, acquisition, search, and operations data together, then helps your team decide what to do next.
+**One self-hosted dashboard for all your products.** Compare revenue, traffic, search performance and infrastructure across products. Trace a change back to its source, then decide what to investigate.
 
-Connect the tools you already use, sync real metrics, and ask a specialist Agent a concrete question. Dashloom calculates comparable metrics before calling your own OpenAI-compatible model, and every important conclusion links back to the data used. The application, database, credentials, schedules, and reports all stay on infrastructure you control.
+[Run locally](#local-installation) · [Try four rows of data](#first-use-tutorial) · [Product tour](#product-tour) · [Deploy](#deployment) · [Documentation](#documentation) · [Dashloom Cloud](https://dashloom.dev/)
 
-To try it locally, go to [Local installation](#local-installation), then follow the [first-use tutorial](#first-use-tutorial). The rest of this README explains features, deployment choices, and production setup.
+![Community data dashboard with 35,010 observations, six metrics and a 30-day revenue comparison for three products](docs/images/readme/dashboard-en.png)
 
-![Dashloom Community overview with fictional data](docs/images/readme/overview-en.png)
+*Captured from Community v0.7.2 running locally. The products, accounts and metrics in this guide are fictional. A new workspace starts empty.*
 
-> All screenshots use fictional products, identities, domains, and metrics. They are rendered with the real Community UI components and styles.
+## What you can learn from one dashboard
 
-## What you get
+In this example, the portfolio earned **$14,994.60 over 30 days**, up 9.7%. Atlas Notes contributed $7,744. A closer look at the last two complete 7-day periods shows a different story for Folio Kit. Its search clicks fell 28.6% and revenue fell 22.7%. [See the two comparisons](#investigate-a-change) before deciding what to check next.
 
-- Product-scoped data, goals, competitors, dashboards, actions, and Growth Missions.
-- Five intelligence views: Indie Hacker, SaaS Revenue, SEO Growth, Infrastructure Operations, and Agency Client.
-- BYOK Agent conversations with screenshot input, verified execution traces, readable evidence-backed rationale, Executive Briefs, model comparison, task history, and links back to source data.
-- Signal Radar for deterministic period comparisons and cross-signal hypotheses without causal overclaiming.
-- Google Analytics/Search Console, Bing Webmaster, guided Cloudflare D1 business discovery and aggregates, Stripe, Lemon Squeezy, Creem, Polar, Paddle, Cloudflare Workers/R2/Pages/Queues, GitHub, Vercel, and Custom REST connectors.
-- Manual imports, ingestion API keys, calculated metrics, scheduled synchronization, and locally stored reports.
-- English or Simplified Chinese as a deployment-wide interface locale, plus focused tabbed workflows.
-- Connector and Agent Skill SDKs, reviewed community extensions, audit history, and portable data export.
+- **Start with the numbers.** Browse dashboards, compare periods, set goals and review changes without a model key.
+- **Choose what to share.** Your database stores metrics, credentials and reports. For AI reports, Dashloom sends the question and selected evidence to the OpenAI-compatible provider you configure. You supply the key.
+- **Run independently.** Community includes the application, database schema, connectors and scheduler. It runs without a Dashloom Cloud account or subscription.
 
-Dashloom Community is a standalone open-source product. It has no source, package, runtime, database, deployment, Git, or build dependency on the private Dashloom Cloud repository.
+### What's new in v0.7.2
 
-## Choose where Dashloom runs, then choose what data to connect
+Dashboards, charts and product data now include all matching observations in both comparison windows, even beyond 30,000 rows. D1 and PostgreSQL aggregate the data first. Dashloom reads the resulting groups in pages of 4,096. The point count still shows the number of original observations.
 
-Dashloom Community runs on infrastructure you control. First choose a deployment target and application database. After signing in, connect only the data sources you need. Deploying on Cloudflare, Vercel, or AWS does not automatically give Dashloom access to platform data; connect Cloudflare, GitHub, or Vercel separately with scoped read-only credentials when you want to analyze them.
+Product health and goal progress also use complete rolling windows. Daily averages retain their sample weights. When snapshots share a date, collection time and then record ID determine which one wins.
 
-### Deployment paths
-
-| Path | Application runtime | Application database |
-| --- | --- | --- |
-| Cloudflare-native | Vinext on Cloudflare Workers | Native Cloudflare D1 binding |
-| Vercel | Next.js on Node.js | Cloudflare Remote D1 or Supabase PostgreSQL |
-| AWS | Next.js on Node.js, including AWS Amplify Hosting | Cloudflare Remote D1 or Supabase PostgreSQL |
-
-### Open-source technology stack
-
-<p align="center">
-  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare%20Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Cloudflare D1" src="https://img.shields.io/badge/Cloudflare%20D1-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare%20R2-F38020?style=for-the-badge&logo=cloudflare&logoColor=white">
-  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white">
-  <img alt="AWS" src="https://img.shields.io/badge/AWS-232F3E?style=for-the-badge&logo=amazonwebservices&logoColor=white">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white">
-  <img alt="React" src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB">
-  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white">
-  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white">
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
-</p>
-
-| Area | Technologies | Role in Dashloom |
-| --- | --- | --- |
-| Deployment | Cloudflare Workers, Vercel, AWS | Hosts the Community application |
-| Storage | Cloudflare D1, Supabase PostgreSQL | Stores authentication, workspace configuration, normalized evidence, Agent state, reports, schedules, and audit history |
-| Application | Next.js, React, Node.js | Provides the server runtime and product interface |
-| Development | TypeScript, Tailwind CSS | Provides typed application code and the UI styling system |
-| Infrastructure evidence | Cloudflare Workers, R2, Pages, Queues; GitHub; Vercel | Supplies bounded runtime, storage, queue, repository, and deployment metrics through separately authorized read-only connectors |
-
-The Data sources catalog separates business and growth evidence from an **Infrastructure & delivery** tab for Cloudflare Workers, R2, Pages, Queues, GitHub, and Vercel. A provider may be both a deployment target and a separately authorized evidence source; those roles never share credentials implicitly.
-
-See the [Cloudflare deployment guide](docs/deployment-cloudflare.md) and [Vercel and AWS deployment guide](docs/deployment-next.md) for setup details.
-
-## Product tour
-
-### Signal Radar ranks changes before AI explains them
-
-Dashloom compares like with like—same product, source, metric, currency, and dimension—before highlighting a change. The Agent explains only after that calculation and does not present correlation as proof of cause.
-
-![Dashloom Signal Radar with fictional data](docs/images/readme/signal-radar-en.png)
-
-### Each product keeps its own data and work
-
-Each product keeps its own connector mappings, metrics, goals, competitors, Agent analyses, actions, missions, and schedules. Product cards show what is connected and when the data last updated.
-
-![Dashloom product portfolio with fictional data](docs/images/readme/products-en.png)
-
-### Deployment-localized, task-focused workspace
-
-Choose English or Simplified Chinese at deployment time with `DASHLOOM_DEFAULT_LOCALE`. Community uses one locale for the deployment and does not expose Cloud-style locale routes or per-workspace language switching. Products, data sources, Agent analysis, and settings use tabs to keep long workflows focused without changing authorization or data boundaries.
-
-## Architecture
-
-```text
-Product UI
-    │
-    ▼
-Authenticated server routes ──► workspace and product authorization
-    │
-    ├──► provider adapters ──► normalized evidence in D1 or Supabase PostgreSQL
-    ├──► deterministic metrics, goals, health, and Signal Radar
-    └──► BYOK Agent orchestration ──► cited findings and actions
-```
-
-- Better Auth owns users, sessions, accounts, verification, and password recovery.
-- Workspaces own products, connectors, normalized metrics, reports, schedules, ingestion keys, and audit events.
-- Provider and model credentials are encrypted server-side and never included in portable exports.
-- The browser never grants workspace access, decrypts credentials, or supplies trusted evidence.
-
-See [the architecture guide](docs/architecture.md) for the complete boundary and data-ownership model.
-
-## Requirements
-
-- Node.js 22.13 or newer
-- npm 10 or newer
-- A Cloudflare account for Workers/D1 deployment, or a Node.js host plus Supabase for the PostgreSQL path
-
-> **Database boundary:** Community uses a standalone Community-only schema. Use a fresh D1 database or Supabase project; do not point this repository at an existing Dashloom Cloud or pre-release Dashloom database.
-- Wrangler 4.x, installed through this repository's development dependencies
-- An OpenAI-compatible provider key if you want to run Agents
+Upgrading from v0.7.1 requires no migration or backfill. Saved reports keep their original snapshots. [Release notes](docs/releases/v0.7.2.md) · [All releases](https://github.com/dashloom-dev/dashloom/releases)
 
 ## Local installation
 
-### 1. Clone and install
+Use **Node.js 22.13+** and **npm 10+**. The local path runs Cloudflare D1 on your machine. Wrangler is included in the development dependencies.
+
+### 1. Install the locked dependencies
 
 ```bash
 git clone https://github.com/dashloom-dev/dashloom.git
 cd dashloom
-npm install
+npm ci
 ```
 
-For reproducible CI installs, use `npm ci` instead of `npm install`.
+### 2. Configure local authentication
 
-### 2. Create the local environment file
-
-macOS or Linux:
+Create `.dev.vars` in the repository root. Run the following command **twice** to generate two independent values, then replace both placeholders.
 
 ```bash
-cp .dev.vars.example .dev.vars
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
-
-Windows PowerShell:
-
-```powershell
-Copy-Item .dev.vars.example .dev.vars
-```
-
-Generate two independent random values and place them in `.dev.vars` as `BETTER_AUTH_SECRET` and `CREDENTIALS_ENCRYPTION_KEY`:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Run the command twice. Never reuse these secrets, commit `.dev.vars`, or put provider keys in `NEXT_PUBLIC_*` variables.
-
-Minimum local configuration:
 
 ```dotenv
-BETTER_AUTH_SECRET=replace-with-a-random-value-at-least-32-characters
+BETTER_AUTH_SECRET=replace-with-first-generated-value
+CREDENTIALS_ENCRYPTION_KEY=replace-with-second-generated-value
 BETTER_AUTH_URL=http://localhost:3000
-CREDENTIALS_ENCRYPTION_KEY=replace-with-a-different-random-value
 AUTH_REQUIRE_EMAIL_VERIFICATION=false
+DASHLOOM_DEFAULT_LOCALE=en
 ```
 
-Google OAuth, transactional email, and report cron variables are optional for the first local run. Their complete names are documented in [.dev.vars.example](.dev.vars.example).
+Set `DASHLOOM_DEFAULT_LOCALE=zh-CN` for Simplified Chinese. This is a deployment-wide interface locale. See [.dev.vars.example](.dev.vars.example) for optional OAuth, email and cron settings. Keep `.dev.vars` out of Git.
 
-### 3. Initialize the local D1 database
+### 3. Initialize D1 and start the app
 
 ```bash
 npm run db:migrate:local
 npm run db:status:local
-```
-
-Wrangler stores the local database under the ignored `.wrangler/` directory. These commands do not touch a remote D1 database.
-
-### 4. Start Dashloom
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), create the first local account, and Dashloom will create its isolated Community workspace.
+Open [localhost:3000](http://localhost:3000) and create an account. Dashloom creates your workspace at signup. The local D1 commands use the `dashloom-d1` name from `wrangler.jsonc` and store data under `.wrangler/`.
 
 ## First-use tutorial
 
-### Step 1: Add a product
+Try a week-over-week comparison without connecting a provider.
 
-Open **Products**, then add the product name, public domain, and category. A product is the isolation boundary used by connector mappings, evidence, dashboards, Agent conversations, goals, and recurring jobs.
+1. Open **Products → Add product** and create `Orders Demo`.
+2. Run this command in a terminal. It prints four rows dated relative to today in UTC.
 
-### Step 2: connect and sync data
+   ```bash
+   node -e "for (const [days, orders] of [[9,38],[8,42],[2,48],[1,52]]) console.log(new Date(Date.now()-days*86400000).toISOString().slice(0,10)+',orders,'+orders)"
+   ```
 
-Open **Data sources** and choose one path:
+3. Go to **Data → Data sources → Custom & calculated → Open ingestion**. Select `Orders Demo`, keep the source set to **Custom**, paste the four output lines without a header and click **Import metrics**.
+4. Open **Data → Charts**. Choose `Orders Demo`, **Orders** and **7 days**, then click **Apply filters**.
 
-- connect Google Analytics/Search Console, Bing Webmaster, or a supported revenue provider with a least-privilege credential;
-- connect Cloudflare Workers, R2, Pages, Queues, GitHub, or Vercel from **Infrastructure & delivery** with a separate read-only credential;
-- configure a read-only aggregate D1 query;
-- import normalized metric rows manually;
-- create a scoped ingestion key for the TypeScript SDK or Connector Worker;
-- connect a Custom REST endpoint that returns the validated aggregate metric contract.
+You should see **100 orders, up 25%**. The two current observations add up to 100 (48 + 52). The previous two add up to 80 (38 + 42). If the numbers differ, check the product and time range first.
 
-After synchronization, return to the product card and confirm that it shows a data-point count and a recent date. A saved connection is not enough—the first sync must write real metrics. Dashloom never adds demo data to a real workspace.
+## Product tour
 
-### Step 3: connect your model
+### Compare products over the same dates
 
-Open **Settings**, add an OpenAI-compatible BYOK provider, and select the model to use. The credential is encrypted with `CREDENTIALS_ENCRYPTION_KEY` before it is stored in the selected application database.
+Use **Data → Charts** to compare daily values. Select one product to compare sources. Revenue in USD and EUR appears as separate choices. Here the three products earned **$14.09K in 28 days**. The dashboard above covers 30 days.
 
-Community Agent execution is BYOK-only. No managed model allowance or Dashloom subscription is required.
+![Charts filtered to 28 days of USD revenue, with separate lines for Atlas Notes, Folio Kit and Tideboard](docs/images/readme/charts-en.png)
 
-### Step 4: ask a question you can act on
+| View | Available windows | Use it for |
+| --- | --- | --- |
+| Overview | 30 days | Check the latest data date, point count and headline metrics |
+| Data dashboard | 7, 30 or 90 days | Rank products and inspect trends ending on the latest available data date |
+| By product and Charts | 7, 28 or 90 days | Inspect daily values and compare products or sources through today |
+| Notable changes | Two complete 7-day periods | Review changes without a partial day distorting the comparison |
 
-Open **Dashloom Agent**, select a specialist and product scope, then ask a question such as:
+<details>
+<summary>View the workspace overview and saved dashboard options</summary>
 
-```text
-What should we address first based on the last seven days, and which data supports each recommendation?
-```
+![Overview with three active products, the latest observation date and six period comparisons](docs/images/readme/overview-en.png)
 
-Each run saves the exact data snapshot used for the answer. Important findings must link to that snapshot and disclose missing or truncated coverage.
+Choose **Indie Hacker**, **SaaS Revenue**, **SEO Growth**, **Infrastructure Ops** or **Agency Client**. Save a product scope and preferred metrics in **Settings → Views**. The overview follows the default Indie Hacker view. [Dashboard guide](docs/dashboard-views.md)
 
-### Step 5: operate the recurring loop
+</details>
 
-- Use **Signal radar** to review deterministic risks and opportunities.
-- Promote useful findings into **Agent actions** and measure outcomes.
-- Turn repeatable improvement work into **Growth missions**.
-- Create local report and synchronization schedules.
-- Keep the Worker cron enabled on Cloudflare, or invoke the authenticated maintenance and report endpoints from the scheduler on your Node.js hosting platform.
+### Investigate a change
 
-## Environment reference
+Open **AI reports → Notable changes**. Signal Radar compares complete periods before any model runs. In this example, Folio Kit fell from 946 to 675 search clicks while Stripe revenue went from $1,040.80 to $804.33. Before attributing lost revenue to search, check which landing pages lost clicks and whether paid conversions fell on those pages.
+
+![Two Folio Kit signals showing a 28.6% drop in Search Console clicks and a 22.7% drop in Stripe revenue](docs/images/readme/signal-radar-en.png)
+
+For a report, add your provider in **Settings → AI providers**. Under **AI reports → Create report**, select the product and a specialist. Try asking this question.
+
+> Which pages account for the largest drop in Folio Kit clicks? Cite the dates and metrics, and tell me what data is missing to connect the drop to revenue.
+
+The Agent can inspect imported query and page breakdowns in up to two read-only rounds. It streams the answer and saves the evidence used. Review citations, turn a finding into an [open task](docs/agent-action-center.md) and track [follow-ups](docs/agent-growth-missions.md).
+
+### Connect your own data
+
+Add a product for each app or client. In **Data → Data sources**, authorize a provider, map a resource to the product and run a sync. Check **Products → All products** for a recent data date and a nonzero point count.
+
+| Data | Supported sources |
+| --- | --- |
+| Traffic and search | [Google Analytics and Search Console](docs/google-cloud-setup.md), [Bing Webmaster](docs/bing-webmaster-setup.md) |
+| Revenue | [Stripe](docs/stripe-revenue-setup.md), [Lemon Squeezy](docs/lemon-squeezy-setup.md), [Creem](docs/creem-setup.md), [Polar](docs/polar-setup.md), [Paddle](docs/paddle-setup.md) |
+| Infrastructure and delivery | Cloudflare Workers/R2/Pages/Queues, [GitHub](docs/github-setup.md), [Vercel](docs/vercel-setup.md) |
+| Business metrics | [Read-only D1 queries](docs/d1-business-metrics.md), [Custom REST](docs/custom-rest-setup.md), [calculated metrics](docs/calculated-metrics.md), manual import and the [TypeScript SDK](sdk/typescript/README.md) |
+
+<details>
+<summary>See the data source catalog and per-product coverage</summary>
+
+![Data sources organized by purpose, with setup guides and connection status](docs/images/readme/sources-en.png)
+
+![Product list and coverage cards showing connected sources, stored observations and the latest data date](docs/images/readme/products-en.png)
+
+</details>
+
+## Deployment
+
+For a new deployment, use a fresh Community database. Keep it separate from Dashloom Cloud and pre-release databases. Hosting the application on a platform grants no access to that platform's metrics. Authorize each connector separately.
+
+| Hosting guide | Runtime | Application database |
+| --- | --- | --- |
+| [Cloudflare Workers](docs/deployment-cloudflare.md) | Vinext | Native D1 binding named `DB` |
+| [Vercel or AWS](docs/deployment-next.md) | Next.js on Node.js | Remote D1 or [Supabase PostgreSQL](docs/supabase-setup.md) |
+
+On Cloudflare, keep the existing `database_name` if you customized it. The Worker cron runs every 15 minutes. On Node.js, schedule the authenticated maintenance and report endpoints. Verify migrations against the intended database before directing traffic to a new deployment.
+
+[Automatic sync](docs/automatic-sync-and-retention.md) · [Scheduled reports](docs/automated-reports.md) · [Backup and recovery](docs/backup-and-recovery.md)
+
+<details>
+<summary>Environment reference for Workers, Remote D1 and Supabase</summary>
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `BETTER_AUTH_SECRET` | Yes | Signs authentication state; minimum 32 characters. |
+| `BETTER_AUTH_SECRET` | Yes | Signs authentication state. Minimum 32 characters. |
 | `BETTER_AUTH_URL` | Yes | Canonical application origin used by Better Auth. |
 | `CREDENTIALS_ENCRYPTION_KEY` | Yes | Encrypts connector and BYOK credentials server-side. |
-| `REPORT_CRON_SECRET` | Recommended | Protects manual cron endpoints. Use a separate random value. |
+| `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS` | Optional | Comma-separated previous encryption keys (each >= 32 characters) for zero-downtime credential key rotation. |
+| `REPORT_CRON_SECRET` | Recommended | Protects manual cron endpoints via constant-time Bearer verification. Use a separate random value. |
+| `OPENAI_MODEL_ENDPOINT_HOSTS` | Optional | Comma-separated hostnames treated as model-specific OpenAI-compatible endpoints in addition to automatic `/*-openai` path detection. |
 | `GOOGLE_OAUTH_CLIENT_ID` | For Google | Google Web Application OAuth client ID. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | For Google | Google OAuth client secret. |
 | `AUTH_EMAIL_WEBHOOK_URL` | For email delivery | HTTPS endpoint for verification and password-reset mail. |
 | `AUTH_EMAIL_WEBHOOK_SECRET` | For email delivery | Authentication secret sent to the email relay. |
 | `AUTH_REQUIRE_EMAIL_VERIFICATION` | Optional | Set to `true` when production email delivery is configured. |
-| `DASHLOOM_DEFAULT_LOCALE` | Optional | Deployment-wide locale for authentication, recovery emails, navigation, and product pages. Use `en` (default) or `zh-CN`; Community does not expose an in-app language switch. |
-| `NEXT_PUBLIC_APP_URL` | Optional | Public, non-secret origin override; belongs in `.env`. |
+| `DASHLOOM_DEFAULT_LOCALE` | Optional | Deployment-wide locale for authentication, recovery emails, navigation, and product pages. Use `en` (default) or `zh-CN`. Community does not expose an in-app language switch. |
 | `DASHLOOM_DATABASE` | Node deployment | Selects `d1` or `supabase` at build and runtime. |
 | `CLOUDFLARE_ACCOUNT_ID` | Node + D1 | Cloudflare account that owns the application D1 database. |
 | `CLOUDFLARE_D1_DATABASE_ID` | Node + D1 | UUID of the intended application D1 database. |
 | `CLOUDFLARE_D1_API_TOKEN` | Node + D1 | Dedicated server-only token used by the parameterized Remote D1 adapter. |
 | `SUPABASE_DATABASE_URL` | Supabase storage | Server-only PostgreSQL connection or transaction-pooler URL. |
-| `SUPABASE_DATABASE_POOL_SIZE` | Optional | Per-instance PostgreSQL connection cap from 1–20; defaults to 5. |
-| `SUPABASE_DATABASE_SSL` | Optional | Keep TLS required; use `disable` only for a trusted local or self-hosted PostgreSQL environment. |
+| `SUPABASE_DATABASE_POOL_SIZE` | Optional | Per-instance PostgreSQL connection cap from 1 to 20. Defaults to 5. |
+| `SUPABASE_DATABASE_SSL` | Optional | Keep TLS required. Use `disable` only for a trusted local or self-hosted PostgreSQL environment. |
 
 Connector and model keys are entered through authenticated product forms. Do not put them in public environment variables or commit them to the repository.
 
-## Production deployment on Cloudflare
+</details>
 
-For a complete step-by-step setup, including database creation, language selection, secrets, remote migration verification, deployment, rollback, and troubleshooting, see the [Cloudflare deployment guide](docs/deployment-cloudflare.md).
+<details>
+<summary>Architecture, data ownership and scheduled jobs</summary>
 
-1. Create a D1 database and replace the placeholder database name and ID in `wrangler.jsonc`. Set `DASHLOOM_DEFAULT_LOCALE` under `vars` to `en` or `zh-CN`.
-2. Configure production secrets with `npx wrangler secret put <NAME>`; never copy local secrets into source control.
-3. Apply migrations to the intended remote database:
+```text
+Product UI
+    │
+    ▼
+Authenticated server routes ──► workspace, product & SSRF validation
+    │
+    ├──► provider adapters ──► normalized evidence in D1 or Supabase PostgreSQL
+    ├──► SQL-side window/CTE rollups ──► deterministic metrics, goals, health, Signal Radar
+    ├──► BYOK Agent orchestration (+ bounded inspect_breakdown) ──► cited findings & actions
+    └──► isolated cron jobs (reports, sync, action_outcomes, growth_missions)
+```
 
-   ```bash
-   npx wrangler d1 migrations apply <your-database-name> --remote
-   npx wrangler d1 migrations list <your-database-name> --remote
-   ```
+- The TypeScript application uses React, Tailwind CSS and Drizzle ORM. Better Auth handles sessions, verification and password recovery.
+- Workspaces own products, connectors, normalized metrics, reports, schedules, ingestion keys, and audit events.
+- Provider and model credentials are encrypted server-side (with zero-downtime key rotation via `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`) and never included in portable exports.
+- Period rollups (`sum`, `average`, `latest`) execute inside D1 or Supabase PostgreSQL queries before Agent reasoning, and all outbound connector/AI requests enforce normalized SSRF validation.
+- The server checks workspace membership and product scope before returning data.
 
-4. Confirm there are no pending migrations and verify the affected tables in that exact database.
-5. Validate and deploy:
+See [the architecture guide](docs/architecture.md) for the complete boundary and data-ownership model.
 
-   ```bash
-   npm run build
-   npx wrangler deploy --dry-run
-   npx wrangler deploy
-   ```
+</details>
 
-6. Test authentication, product isolation, connectors, BYOK analysis, schedules, export, and recovery against the deployed origin.
+<details>
+<summary>Troubleshooting authentication, data sources and reports</summary>
 
-A migration file existing in the repository is not proof that production was migrated. Remote production schema work is complete only after the intended D1 database has been applied and verified.
+| Symptom | What to check |
+| --- | --- |
+| `DB` binding is unavailable | Confirm the D1 binding in `wrangler.jsonc` is named `DB`, then restart the development server. |
+| Authentication configuration error | Ensure `BETTER_AUTH_SECRET` is at least 32 characters and `BETTER_AUTH_URL` matches the current origin. |
+| Provider credentials cannot be saved or fail after rotation | Configure a separate `CREDENTIALS_ENCRYPTION_KEY` of at least 32 characters. When rotating keys without downtime, keep the previous key(s) in `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`. |
+| OpenAI-compatible model endpoint fails compatibility probing | Endpoints using a `/*-openai` path are detected automatically. Add custom hostnames via `OPENAI_MODEL_ENDPOINT_HOSTS` if your provider expects model-scoped endpoint behavior. |
+| Agent is not ready | Connect a BYOK model and verify that the selected product has recent metrics matching that specialist. |
+| Signal Radar is empty | Collect two comparable periods of evidence. Changes below the threshold do not appear here. |
+| Remote D1 is unavailable on Node.js | Verify the account ID, database UUID, and dedicated API token belong to the same intended database. |
+| Supabase cannot connect | Keep the connection URL server-only, prefer the transaction pooler on serverless platforms, and verify the per-instance pool cap. |
+| Scheduled work does not run | Confirm the Worker cron is deployed, or configure the Node.js platform scheduler to call the authenticated maintenance and report endpoints. |
 
-## Production deployment on Vercel or AWS
+</details>
 
-The Node.js runtime supports two complete storage paths: Remote D1 through Cloudflare's authenticated HTTP API, or Supabase PostgreSQL through the pooled PostgreSQL adapter. The Supabase path stores authentication, workspace configuration, normalized evidence, Agent state, reports, schedules, and audit history in the same 38-table application model.
+## Documentation
 
-Set `DASHLOOM_DEFAULT_LOCALE=en` or `DASHLOOM_DEFAULT_LOCALE=zh-CN` in the Vercel or AWS environment before building. It controls the language of authentication, emails, navigation, and product pages for the whole Community deployment.
+| Task | Guides |
+| --- | --- |
+| Configure a workspace | [First sync](docs/first-value-path.md) · [Data coverage](docs/product-data-coverage.md) · [Goals](docs/product-goals.md) · [Teams and exports](docs/teams-and-data-control.md) |
+| Review reports | [Agent conversations](docs/agent-conversations.md) · [Signal Radar](docs/agent-signal-radar.md) · [Executive briefs](docs/agent-executive-briefs.md) · [Report runs](docs/agent-task-center.md) |
+| Manage integrations | [Connector accounts](docs/connector-account-lifecycle.md) · [Connector Worker](examples/cloudflare-connector-worker/README.md) · [All setup guides](docs/) |
+| Extend Dashloom | [Connector SDK](docs/connector-sdk.md) · [Agent Skill SDK](docs/agent-skill-sdk.md) · [Community review](docs/community-extension-submissions.md) · [Contributing](CONTRIBUTING.md) |
 
-See the [Vercel and AWS deployment guide](docs/deployment-next.md) for backend selection, build commands, scheduler integration, pooler settings, migrations, and verification. A successful build does not prove that a remote database was migrated.
+Agent conversations accept up to four PNG, JPEG or WebP screenshots. You can compare model results on the same evidence in [Model quality](docs/agent-quality-lab.md).
 
 ## Validation
 
+GitHub Actions runs the full checks on Node.js 24 and the test suite on Node.js 22. The Node.js 22 job also starts PostgreSQL 15 to test the Supabase query path.
+
+<details>
+<summary>Run the local checks and builds</summary>
+
 ```bash
+npm run format:check
 npm run typecheck
 npm run typecheck:supabase
 npm run lint
 npm test
-npm run build
-npm run build:supabase
+npm run eval:agent
 npm run validate:extensions
 npm run validate:connector-worker
-npm run eval:agent
+npm run build
+npm run build:supabase
 ```
 
-## Troubleshooting
+CI also verifies that generated Drizzle migrations are up to date with `npm run db:generate` and `npm run db:generate:supabase`.
 
-- **`DB` binding is unavailable:** confirm the D1 binding in `wrangler.jsonc` is named `DB`, then restart the development server.
-- **Authentication configuration error:** ensure `BETTER_AUTH_SECRET` is at least 32 characters and `BETTER_AUTH_URL` matches the current origin.
-- **Provider credentials cannot be saved:** configure a separate `CREDENTIALS_ENCRYPTION_KEY` of at least 32 characters.
-- **Agent is not ready:** connect a BYOK model and verify that the selected product has recent metrics matching that specialist.
-- **Signal Radar is empty:** collect two comparable periods of evidence; Dashloom will not invent signals when the threshold is not crossed.
-- **Remote D1 is unavailable on Node.js:** verify the account ID, database UUID, and dedicated API token belong to the same intended database.
-- **Supabase cannot connect:** keep the connection URL server-only, prefer the transaction pooler on serverless platforms, and verify the per-instance pool cap.
-- **Scheduled work does not run:** confirm the Worker cron is deployed, or configure the Node.js platform scheduler to call the authenticated maintenance and report endpoints.
-
-## Documentation
-
-- [Architecture and security boundaries](docs/architecture.md)
-- [Cloudflare deployment](docs/deployment-cloudflare.md)
-- [Vercel and AWS deployment](docs/deployment-next.md)
-- [Backup and recovery](docs/backup-and-recovery.md)
-- [First-value path](docs/first-value-path.md)
-- [Connector account lifecycle](docs/connector-account-lifecycle.md)
-- [Bing Webmaster setup](docs/bing-webmaster-setup.md)
-- [Automatic synchronization](docs/automatic-sync-and-retention.md)
-- [Automated reports](docs/automated-reports.md)
-- [Agent Executive Briefs](docs/agent-executive-briefs.md)
-- [Agent task center](docs/agent-task-center.md)
-- [Teams and portable data](docs/teams-and-data-control.md)
-- Connector-specific guides are available under [`docs/`](docs/).
+</details>
 
 ## Security
 
-Use least-privilege provider credentials, rotate leaked secrets immediately, keep OAuth callbacks on the configured origin, and review generated Agent findings against their cited evidence before acting on them. Do not include credentials, personal data, or unbounded raw event payloads in imported metrics.
+- Use least-privilege provider credentials, rotate secrets without downtime via `CREDENTIALS_ENCRYPTION_KEY_PREVIOUS`, and never expose credentials in `NEXT_PUBLIC_*` variables or portable exports.
+- Outbound connector and BYOK model requests enforce SSRF validation blocking private/reserved IPv4, IPv4-mapped IPv6, NAT64, ULA, link-local, and private DNS targets, with pre-request BYOK base URL revalidation.
+- Scheduled cron endpoints verify Bearer tokens with constant-time SHA-256 comparison, Google OAuth callbacks bind the active session user to the OAuth state owner, and read-only D1 queries reject `WITH RECURSIVE` CTEs.
+- Keep OAuth callbacks on the configured origin, review generated Agent findings against their cited evidence before acting on them, and never import credentials, personal data, or unbounded raw event payloads.
+
+[Report a security issue privately](SECURITY.md)
 
 ## License
 
