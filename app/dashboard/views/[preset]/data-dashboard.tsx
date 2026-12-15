@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, max, notInArray } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, max, notInArray } from 'drizzle-orm';
 import Link from 'next/link';
 import {
   Activity,
@@ -16,7 +16,7 @@ import { getDb } from '@/db';
 import { analysisRuns, dashboardViews, metricPoints, products, syncRuns } from '@/db/schema';
 import { requireServerSession } from '@/lib/session';
 import { getPrimaryWorkspace } from '@/lib/workspaces';
-import { addRollupValue, finishRollup, type RollupAccumulator } from '@/lib/metric-rollup';
+import { countSamples, loadDashboardSummary } from '@/lib/dashboard-data';
 import {
   dashboardTemplates,
   parseDashboardConfiguration,
@@ -138,30 +138,21 @@ export async function DataDashboardPage({
     currentMetricRows.map((row) => row.metric),
     configuration.metrics || template.metrics,
   );
-  const pointRows =
-    dates && dashboardMetrics.length
-      ? await db
-          .select()
-          .from(metricPoints)
-          .where(
-            and(
-              metricScope,
-              inArray(metricPoints.metric, dashboardMetrics),
-              gte(metricPoints.metricDate, dates.start),
-              lte(metricPoints.metricDate, dates.end),
-            ),
-          )
-          .orderBy(desc(metricPoints.metricDate))
-          .limit(30000)
-      : [];
+  const selectedMetric = dashboardMetrics.includes(query.metric || '')
+    ? query.metric!
+    : dashboardMetrics[0] || '';
+  const pointRows = await loadDashboardSummary(
+    workspace.id,
+    metricScope,
+    dashboardMetrics,
+    dates,
+    selectedMetric,
+  );
   const byProduct = new Map(productRows.map((product) => [product.id, product]));
   const aggregates = aggregateDashboardRows(pointRows, dates?.split || '').map((row) => ({
     ...row,
     product: byProduct.get(row.productId)?.name || row.productId,
   }));
-  const selectedMetric = dashboardMetrics.includes(query.metric || '')
-    ? query.metric!
-    : dashboardMetrics[0] || '';
   const metricCards = buildDashboardMetricCards(dashboardMetrics, aggregates);
   const selectedRows = aggregates
     .filter((row) => row.metric === selectedMetric && row.currentCount > 0)
@@ -263,11 +254,7 @@ export async function DataDashboardPage({
         <div>
           <Activity size={17} />
           <span>{zh ? '本期数据点' : 'Current-period points'}</span>
-          <strong>
-            {pointRows
-              .filter((point) => point.metricDate >= (dates?.split || ''))
-              .length.toLocaleString(zh ? 'zh-CN' : 'en-US')}
-          </strong>
+          <strong>{countSamples(pointRows, dates?.split).toLocaleString(zh ? 'zh-CN' : 'en-US')}</strong>
         </div>
       </section>
       {aggregates.length ? (
@@ -410,34 +397,29 @@ export async function DataDashboardPage({
   );
 }
 
-function accumulator(): RollupAccumulator {
-  return { sum: 0, count: 0, latestDate: '', latestValue: 0 };
-}
 function buildTrendLines(
-  pointRows: Array<typeof metricPoints.$inferSelect>,
+  pointRows: Awaited<ReturnType<typeof loadDashboardSummary>>,
   metric: string,
   split: string,
   byProduct: Map<string, typeof products.$inferSelect>,
 ) {
-  const grouped = new Map<string, Map<string, RollupAccumulator>>();
-  for (const point of pointRows.filter((item) => item.metric === metric && item.metricDate >= split)) {
-    const daily = grouped.get(point.productId) || new Map<string, RollupAccumulator>();
-    const value = daily.get(point.metricDate) || accumulator();
-    addRollupValue(value, point.metricDate, point.value);
-    daily.set(point.metricDate, value);
-    grouped.set(point.productId, daily);
+  const lines = new Map<string, { label: string; points: { date: string; value: number }[] }>();
+  for (const point of pointRows) {
+    if (point.metric !== metric || point.metricDate < split) continue;
+    const key = JSON.stringify([point.productId, point.currency]);
+    const name = byProduct.get(point.productId)?.name || point.productId;
+    const line = lines.get(key) ?? {
+      label: point.currency ? name + ' · ' + point.currency.toUpperCase() : name,
+      points: [],
+    };
+    line.points.push({ date: point.metricDate, value: point.value });
+    lines.set(key, line);
   }
-  return [...grouped]
-    .map(([productId, daily], index) => ({
-      label: byProduct.get(productId)?.name || productId,
-      color: chartColors[index % chartColors.length],
-      points: [...daily]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([date, value]) => ({ date, value: finishRollup(metric, value) })),
-    }))
-    .filter((line) => line.points.length)
+  // The query orders each product and currency by day.
+  return [...lines.values()]
     .sort((a, b) => (b.points.at(-1)?.value || 0) - (a.points.at(-1)?.value || 0))
-    .slice(0, 6);
+    .slice(0, 6)
+    .map((line, index) => ({ ...line, color: chartColors[index % chartColors.length] }));
 }
 function MetricChange({
   change,

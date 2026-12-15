@@ -1,9 +1,10 @@
-import { addRollupValue, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
+import { addRollupPoint, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
 
 export type DashboardPoint = {
   productId: string;
   source: string;
   metric: string;
+  summary?: RollupAccumulator;
   metricDate: string;
   value: number;
   dimensionsJson: string;
@@ -60,7 +61,7 @@ export function seriesFor(
     }
   >();
   for (const point of points) {
-    const { metricDate, value, source, metric } = point;
+    const { metricDate, source, metric } = point;
     if ((productId && productId !== point.productId) || metricDate < priorStart || metricDate > today)
       continue;
     const currency = currencyOf(point.dimensionsJson);
@@ -79,12 +80,12 @@ export function seriesFor(
       groups.set(key, group);
     }
     if (metricDate < start) {
-      addRollupValue(group.previous, metricDate, value);
+      addRollupPoint(group.previous, point);
       continue;
     }
-    addRollupValue(group.current, metricDate, value);
+    addRollupPoint(group.current, point);
     const day = group.daily.get(metricDate) ?? accumulator();
-    addRollupValue(day, metricDate, value);
+    addRollupPoint(day, point);
     group.daily.set(metricDate, day);
   }
   return [...groups.values()]

@@ -6,3 +6,8 @@ export function jsonText(column: SQLWrapper, key: string): SQL<string | null> {
     string | null
   >`case when ${column} is null or ${column} = '' then null else (${column}::jsonb ->> ${key}) end`;
 }
+
+export function dashboardCurrency(column: SQLWrapper) {
+  const code = sql`case when ${column} is json object then (${column}::json ->> 'currency') end`;
+  return sql<string>`case when ${code} ~ '^[A-Za-z]{3}$' then lower(${code}) else '' end`;
+}

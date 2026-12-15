@@ -6,3 +6,8 @@ export function jsonText(column: SQLWrapper, key: string): SQL<string | null> {
     string | null
   >`case when json_valid(${column}) then json_extract(${column}, ${`$.${key}`}) else null end`;
 }
+
+export function dashboardCurrency(column: SQLWrapper) {
+  const code = jsonText(column, 'currency');
+  return sql<string>`case when ${code} glob '[a-zA-Z][a-zA-Z][a-zA-Z]' then lower(${code}) else '' end`;
+}

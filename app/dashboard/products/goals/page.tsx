@@ -1,17 +1,14 @@
 import Link from 'next/link';
 import { Target } from 'lucide-react';
-import { and, eq, gte } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db';
-import { metricPoints, productGoals, products } from '@/db/schema';
+import { loadGoalPoints, dateOffset } from '@/lib/dashboard-data';
+import { productGoals, products } from '@/db/schema';
 import { requireServerSession } from '@/lib/session';
 import { getPrimaryWorkspace } from '@/lib/workspaces';
 import { evaluateProductGoals } from '@/lib/product-goals';
 import { getDeploymentLocale } from '@/lib/deployment-locale';
 import { ProductGoalControls } from '../product-goal-controls';
-
-function day(offset: number) {
-  return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-}
 
 export default async function ProductGoalsPage() {
   const { user } = await requireServerSession();
@@ -25,24 +22,13 @@ export default async function ProductGoalsPage() {
           .innerJoin(products, eq(productGoals.productId, products.id))
           .where(eq(productGoals.workspaceId, workspace.id))
           .orderBy(productGoals.name),
-        getDb()
-          .select({
-            productId: metricPoints.productId,
-            source: metricPoints.source,
-            metric: metricPoints.metric,
-            metricDate: metricPoints.metricDate,
-            value: metricPoints.value,
-            dimensionsJson: metricPoints.dimensionsJson,
-          })
-          .from(metricPoints)
-          .where(and(eq(metricPoints.workspaceId, workspace.id), gte(metricPoints.metricDate, day(-89))))
-          .limit(20000),
+        loadGoalPoints(workspace.id, true),
       ])
     : [[], [], []];
   const evaluatedGoals = evaluateProductGoals(
     goalRows.map(({ goal, productName }) => ({ ...goal, productName })),
     goalMetricRows,
-    day(0),
+    dateOffset(0),
   );
   const canManage = Boolean(workspace && ['owner', 'admin'].includes(workspace.role));
   const activeProducts = rows.filter((row) => row.status !== 'archived');

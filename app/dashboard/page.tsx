@@ -21,11 +21,17 @@ import {
   products,
   reportSchedules,
   syncRuns,
-  workspaces,
 } from '@/db/schema';
 import { requireServerSession } from '@/lib/session';
 import { getPrimaryWorkspace } from '@/lib/workspaces';
-import { addRollupValue, finishRollup, type RollupAccumulator } from '@/lib/metric-rollup';
+import {
+  countSamples,
+  dateOffset,
+  loadDashboardSummary,
+  loadHealthPoints,
+  loadGoalPoints,
+} from '@/lib/dashboard-data';
+import { addRollupPoint, finishRollup, type RollupAccumulator } from '@/lib/metric-rollup';
 import { calculateProductHealth } from '@/lib/product-health';
 import { buildActivationProgress, buildFirstValueGuide } from '@/lib/activation-progress';
 import { evaluateProductGoals } from '@/lib/product-goals';
@@ -79,7 +85,6 @@ export default async function DashboardOverview() {
     productRows,
     recentSyncs,
     healthPoints,
-    healthDates,
     latestAnalysisRows,
     openActions,
     sourceMappings,
@@ -101,22 +106,7 @@ export default async function DashboardOverview() {
       .where(eq(syncRuns.workspaceId, workspace.id))
       .orderBy(desc(syncRuns.createdAt))
       .limit(6),
-    db
-      .select()
-      .from(metricPoints)
-      .where(
-        and(
-          eq(metricPoints.workspaceId, workspace.id),
-          gte(metricPoints.metricDate, sql`date('now', '-13 days')`),
-        ),
-      )
-      .orderBy(metricPoints.metricDate)
-      .limit(5000),
-    db
-      .select({ split: sql<string>`date('now', '-6 days')` })
-      .from(workspaces)
-      .where(eq(workspaces.id, workspace.id))
-      .limit(1),
+    loadHealthPoints(workspace.id),
     db
       .select({
         id: analysisRuns.id,
@@ -181,23 +171,7 @@ export default async function DashboardOverview() {
       .innerJoin(products, eq(productGoals.productId, products.id))
       .where(and(eq(productGoals.workspaceId, workspace.id), eq(productGoals.enabled, true)))
       .orderBy(productGoals.name),
-    db
-      .select({
-        productId: metricPoints.productId,
-        source: metricPoints.source,
-        metric: metricPoints.metric,
-        metricDate: metricPoints.metricDate,
-        value: metricPoints.value,
-        dimensionsJson: metricPoints.dimensionsJson,
-      })
-      .from(metricPoints)
-      .where(
-        and(
-          eq(metricPoints.workspaceId, workspace.id),
-          gte(metricPoints.metricDate, sql`date('now', '-89 days')`),
-        ),
-      )
-      .limit(20000),
+    loadGoalPoints(workspace.id),
     db
       .select({ metricDate: max(metricPoints.metricDate) })
       .from(metricPoints)
@@ -223,31 +197,19 @@ export default async function DashboardOverview() {
     currentMetricRows.map((row) => row.metric),
     configuredMetrics || dashboardTemplates.indie_hacker.metrics,
   );
-  const overviewPoints =
-    overviewDates && overviewMetrics.length
-      ? await db
-          .select()
-          .from(metricPoints)
-          .where(
-            and(
-              metricScope,
-              inArray(metricPoints.metric, overviewMetrics),
-              gte(metricPoints.metricDate, overviewDates.start),
-              lte(metricPoints.metricDate, overviewDates.end),
-            ),
-          )
-          .orderBy(desc(metricPoints.metricDate))
-          .limit(30000)
-      : [];
+  const overviewPoints = await loadDashboardSummary(
+    workspace.id,
+    metricScope,
+    overviewMetrics,
+    overviewDates,
+  );
   const overviewCards = buildDashboardMetricCards(
     overviewMetrics,
     aggregateDashboardRows(overviewPoints, overviewDates?.split || ''),
   );
-  const currentPointCount = overviewPoints.filter(
-    (point) => point.metricDate >= (overviewDates?.split || ''),
-  ).length;
+  const currentPointCount = countSamples(overviewPoints, overviewDates?.split);
   const empty = productRows.length === 0;
-  const split = healthDates[0]?.split || '9999-12-31';
+  const split = dateOffset(-6);
   const emptyRollup = (): RollupAccumulator => ({ sum: 0, count: 0, latestDate: '', latestValue: 0 });
   const healthAggregates = new Map<
     string,
@@ -261,7 +223,7 @@ export default async function DashboardOverview() {
     }
   >();
   for (const point of healthPoints) {
-    const key = `${point.productId}:${point.source}:${point.metric}`;
+    const key = JSON.stringify([point.productId, point.source, point.metric, point.currency]);
     const item = healthAggregates.get(key) || {
       productId: point.productId,
       source: point.source,
@@ -270,7 +232,7 @@ export default async function DashboardOverview() {
       previous: emptyRollup(),
       freshness: point.metricDate,
     };
-    addRollupValue(point.metricDate >= split ? item.current : item.previous, point.metricDate, point.value);
+    addRollupPoint(point.metricDate >= split ? item.current : item.previous, point);
     if (point.metricDate > item.freshness) item.freshness = point.metricDate;
     healthAggregates.set(key, item);
   }
@@ -328,7 +290,7 @@ export default async function DashboardOverview() {
   const activation = buildActivationProgress({
     productCount: productRows.length,
     sourceReady: sourceMappings.length > 0,
-    recentEvidenceCount: healthPoints.length,
+    recentEvidenceCount: countSamples(healthPoints),
     modelReady: connectedProviders.length > 0,
     successfulAnalysisCount: latestAnalysisRows.length,
     actedOnFindingCount: actedOnFindings.length,
@@ -337,7 +299,7 @@ export default async function DashboardOverview() {
   const firstValue = buildFirstValueGuide({
     productCount: productRows.length,
     sourceReady: sourceMappings.length > 0,
-    recentEvidenceCount: healthPoints.length,
+    recentEvidenceCount: countSamples(healthPoints),
     modelReady: connectedProviders.length > 0,
     successfulAnalysisCount: latestAnalysisRows.length,
   });

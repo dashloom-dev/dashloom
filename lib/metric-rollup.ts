@@ -88,3 +88,11 @@ export function finishRollup(metric: string, accumulator: RollupAccumulator) {
   if (strategy === 'average') return accumulator.sum / accumulator.count;
   return accumulator.sum;
 }
+
+export function addRollupPoint(
+  accumulator: RollupAccumulator,
+  point: { metricDate: string; value: number; summary?: RollupAccumulator },
+) {
+  if (point.summary) addRollupSummary(accumulator, point.summary);
+  else addRollupValue(accumulator, point.metricDate, point.value);
+}

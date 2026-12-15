@@ -1,9 +1,10 @@
-import { addRollupValue, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
+import { addRollupPoint, finishRollup, metricRollup, type RollupAccumulator } from './metric-rollup.ts';
 
 type DashboardLocale = 'en' | 'zh';
 export type DashboardSummaryPoint = {
   productId: string;
   metric: string;
+  summary?: RollupAccumulator;
   metricDate: string;
   value: number;
   dimensionsJson: string;
@@ -91,11 +92,7 @@ export function aggregateDashboardRows(
       current: accumulator(),
       previous: accumulator(),
     };
-    addRollupValue(
-      point.metricDate >= split ? aggregate.current : aggregate.previous,
-      point.metricDate,
-      point.value,
-    );
+    addRollupPoint(point.metricDate >= split ? aggregate.current : aggregate.previous, point);
     aggregates.set(key, aggregate);
   }
   return [...aggregates.values()].map((value) => {
