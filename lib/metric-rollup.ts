@@ -9,6 +9,8 @@ const latestMetrics = new Set([
   'arr',
   'paid_users',
   'paid_customers',
+  'trialing_customers',
+  'active_subscriptions',
   'customers',
   'subscribers',
   'repo_stars',

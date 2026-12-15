@@ -6506,6 +6506,11 @@
   border-radius:11px;
   background:var(--theme-surface)
 }
+.chart-filter-panel label,
+.chart-filter-panel select {
+  min-width: 0;
+}
+
 .chart-filter-panel label {
   display:grid;
   gap:7px;
@@ -6552,6 +6557,13 @@
   margin-top:auto;
   font-size:24px
 }
+@media (max-width: 540px) {
+  .chart-kpi-row .chart-latest-date {
+    font-size: clamp(15px, 4.6vw, 20px);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .chart-kpi-row small {
   margin-top:5px;
   color:var(--theme-text-subtle);

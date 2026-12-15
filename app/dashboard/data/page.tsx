@@ -11,7 +11,14 @@ import {
 import { requireServerSession } from '@/lib/session';
 import { getPrimaryWorkspace } from '@/lib/workspaces';
 import { getDeploymentLocale } from '@/lib/deployment-locale';
-import { formatMetric, loadDashboardData, metricDelta, pickMetric, seriesFor } from '@/lib/dashboard-data';
+import {
+  formatMetric,
+  loadDashboardData,
+  metricDelta,
+  pickMetric,
+  groupedSeries,
+  seriesFor,
+} from '@/lib/dashboard-data';
 import { Sparkline } from '../data-chart';
 
 const keyMetrics = [
@@ -39,11 +46,12 @@ export default async function DataOverviewPage({
       </div>
     );
   const range = [7, 28, 90].includes(Number(query.range)) ? Number(query.range) : 28;
-  const { products, points } = await loadDashboardData(workspace.id, 180);
+  const { products, points, truncated } = await loadDashboardData(workspace.id, range * 2);
+  const byProduct = groupedSeries(seriesFor(points, range), (row) => row.productId);
   const cards = products
     .filter((product) => product.status !== 'archived')
     .map((product) => {
-      const series = seriesFor(points, range, product.id);
+      const series = byProduct.get(product.id) ?? [];
       const metrics = keyMetrics.map((definition) => ({
         ...definition,
         series: pickMetric(series, [...definition.candidates]),
@@ -51,7 +59,7 @@ export default async function DataOverviewPage({
       const score =
         metrics.find((metric) => metric.label === 'Page views')?.series?.current ||
         metrics.find((metric) => metric.label === 'Visitors')?.series?.current ||
-        series.reduce((sum, item) => sum + Math.abs(item.current), 0);
+        series.reduce((sum, item) => sum + item.values.length, 0);
       return {
         product,
         series,
@@ -93,6 +101,13 @@ export default async function DataOverviewPage({
           {zh ? '打开图表' : 'Open charts'} <ArrowRight size={16} />
         </Link>
       </header>
+      {truncated && (
+        <p role="status">
+          {zh
+            ? '仅显示最近的 30,000 条记录，数值和周期对比可能不完整。请缩短时间范围。'
+            : 'Only the latest 30,000 records are shown. Values and comparisons may be incomplete. Choose a shorter range.'}
+        </p>
+      )}
       <section className="data-toolbar" aria-label={zh ? '数据筛选' : 'Data filters'}>
         <div className="range-tabs">
           {[7, 28, 90].map((days) => (
@@ -189,8 +204,17 @@ export default async function DataOverviewPage({
                   {metrics.map((metric) => (
                     <MetricCell
                       key={metric.label}
-                      label={zh ? translateMetric(metric.label) : metric.label}
-                      value={metric.series ? formatMetric(metric.series.current, metric.series.metric) : '—'}
+                      label={
+                        (zh ? translateMetric(metric.label) : metric.label) +
+                        (metric.series && metric.label === 'Revenue'
+                          ? ' · ' + (metric.series.currency || (zh ? '币种未设置' : 'Currency unset'))
+                          : '')
+                      }
+                      value={
+                        metric.series
+                          ? formatMetric(metric.series.current, metric.series.metric, metric.series.currency)
+                          : '—'
+                      }
                       delta={metricDelta(metric.series)}
                     />
                   ))}
